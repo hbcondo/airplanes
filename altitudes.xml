@@ -1,0 +1,245 @@
+<track id="80354787">
+  <datapoints altitude="2010" height="2010" lat="33.74181" lon="-117.69894" speed="130" xPos="50391.1" yPos="-10166.8" />
+  <datapoints altitude="1988" height="1988" lat="33.74018" lon="-117.70414" speed="130" xPos="49812.2" yPos="-10385.1" />
+  <datapoints altitude="1962" height="1962" lat="33.73857" lon="-117.70932" speed="130" xPos="49235.6" yPos="-10600.6" />
+  <datapoints altitude="1935" height="1935" lat="33.73699" lon="-117.71452" speed="130" xPos="48656.7" yPos="-10812.1" />
+  <datapoints altitude="1907" height="1907" lat="33.73542" lon="-117.7197" speed="130" xPos="48080.1" yPos="-11022.2" />
+  <datapoints altitude="1881" height="1881" lat="33.7339" lon="-117.72491" speed="128" xPos="47500.1" yPos="-11225.7" />
+  <datapoints altitude="1857" height="1857" lat="33.73241" lon="-117.73012" speed="128" xPos="46920.2" yPos="-11425.2" />
+  <datapoints altitude="1835" height="1835" lat="33.73092" lon="-117.73534" speed="128" xPos="46339.1" yPos="-11624.6" />
+  <datapoints altitude="1813" height="1813" lat="33.72944" lon="-117.74056" speed="128" xPos="45758" yPos="-11822.7" />
+  <datapoints altitude="1789" height="1789" lat="33.72795" lon="-117.74577" speed="128" xPos="45178" yPos="-12022.1" />
+  <datapoints altitude="1763" height="1763" lat="33.72646" lon="-117.75096" speed="128" xPos="44600.3" yPos="-12221.6" />
+  <datapoints altitude="1735" height="1735" lat="33.72495" lon="-117.75616" speed="128" xPos="44021.4" yPos="-12423.7" />
+  <datapoints altitude="1706" height="1706" lat="33.72342" lon="-117.76133" speed="127" xPos="43445.9" yPos="-12628.5" />
+  <datapoints altitude="1679" height="1679" lat="33.72189" lon="-117.76651" speed="127" xPos="42869.2" yPos="-12833.2" />
+  <datapoints altitude="1654" height="1654" lat="33.72035" lon="-117.77169" speed="127" xPos="42292.6" yPos="-13039.3" />
+  <datapoints altitude="1632" height="1632" lat="33.71881" lon="-117.77687" speed="127" xPos="41716" yPos="-13245.4" />
+  <datapoints altitude="1612" height="1612" lat="33.71727" lon="-117.78205" speed="127" xPos="41139.3" yPos="-13451.5" />
+  <datapoints altitude="1591" height="1591" lat="33.71573" lon="-117.78723" speed="127" xPos="40562.7" yPos="-13657.6" />
+  <datapoints altitude="1568" height="1568" lat="33.71418" lon="-117.79243" speed="128" xPos="39983.8" yPos="-13865.1" />
+  <datapoints altitude="1543" height="1543" lat="33.71263" lon="-117.79762" speed="128" xPos="39406.1" yPos="-14072.5" />
+  <datapoints altitude="1517" height="1517" lat="33.71106" lon="-117.80282" speed="127" xPos="38827.2" yPos="-14282.6" />
+  <datapoints altitude="1490" height="1490" lat="33.70951" lon="-117.808" speed="127" xPos="38250.6" yPos="-14490" />
+  <datapoints altitude="1464" height="1464" lat="33.70795" lon="-117.81317" speed="127" xPos="37675.1" yPos="-14698.8" />
+  <datapoints altitude="1440" height="1440" lat="33.7064" lon="-117.81832" speed="126" xPos="37101.8" yPos="-14906.2" />
+  <datapoints altitude="1417" height="1417" lat="33.70485" lon="-117.82348" speed="126" xPos="36527.4" yPos="-15113.6" />
+  <datapoints altitude="1393" height="1393" lat="33.70332" lon="-117.82864" speed="126" xPos="35953" yPos="-15318.3" />
+  <datapoints altitude="1367" height="1367" lat="33.70178" lon="-117.83381" speed="126" xPos="35377.4" yPos="-15524.4" />
+  <datapoints altitude="1339" height="1339" lat="33.70026" lon="-117.839" speed="126" xPos="34799.7" yPos="-15727.8" />
+  <datapoints altitude="1309" height="1309" lat="33.69872" lon="-117.84419" speed="126" xPos="34221.9" yPos="-15933.9" />
+  <datapoints altitude="1280" height="1280" lat="33.6972" lon="-117.84938" speed="126" xPos="33644.2" yPos="-16137.2" />
+  <datapoints altitude="1255" height="1255" lat="33.69567" lon="-117.85453" speed="125" xPos="33070.9" yPos="-16341.9" />
+  <datapoints altitude="1235" height="1235" lat="33.69414" lon="-117.85963" speed="124" xPos="32503.2" yPos="-16546.7" />
+  <datapoints altitude="1223" height="1223" lat="33.69261" lon="-117.86468" speed="123" xPos="31941" yPos="-16751.4" />
+  <datapoints altitude="1216" height="1216" lat="33.69107" lon="-117.8697" speed="122" xPos="31382.2" yPos="-16957.4" />
+  <datapoints altitude="1214" height="1214" lat="33.68956" lon="-117.87465" speed="120" xPos="30831.2" yPos="-17159.4" />
+  <datapoints altitude="1216" height="1216" lat="33.68809" lon="-117.87957" speed="121" xPos="30283.5" yPos="-17356.1" />
+  <datapoints altitude="1218" height="1218" lat="33.68664" lon="-117.88449" speed="121" xPos="29735.8" yPos="-17550.1" />
+  <datapoints altitude="1222" height="1222" lat="33.6852" lon="-117.88938" speed="120" xPos="29191.4" yPos="-17742.7" />
+  <datapoints altitude="1226" height="1226" lat="33.68375" lon="-117.89425" speed="120" xPos="28649.3" yPos="-17936.7" />
+  <datapoints altitude="1230" height="1230" lat="33.68227" lon="-117.89911" speed="120" xPos="28108.3" yPos="-18134.7" />
+  <datapoints altitude="1234" height="1234" lat="33.68073" lon="-117.90395" speed="120" xPos="27569.5" yPos="-18340.7" />
+  <datapoints altitude="1238" height="1238" lat="33.67915" lon="-117.90881" speed="121" xPos="27028.5" yPos="-18552.1" />
+  <datapoints altitude="1239" height="1239" lat="33.67758" lon="-117.91367" speed="121" xPos="26487.5" yPos="-18762.1" />
+  <datapoints altitude="1238" height="1238" lat="33.67608" lon="-117.91859" speed="121" xPos="25939.8" yPos="-18962.8" />
+  <datapoints altitude="1232" height="1232" lat="33.67468" lon="-117.92355" speed="121" xPos="25387.6" yPos="-19150" />
+  <datapoints altitude="1220" height="1220" lat="33.67349" lon="-117.92857" speed="120" xPos="24828.8" yPos="-19309.2" />
+  <datapoints altitude="1205" height="1205" lat="33.67261" lon="-117.93361" speed="118" xPos="24267.8" yPos="-19426.9" />
+  <datapoints altitude="1188" height="1188" lat="33.67218" lon="-117.93865" speed="116" xPos="23706.7" yPos="-19484.4" />
+  <datapoints altitude="1170" height="1170" lat="33.67233" lon="-117.94363" speed="114" xPos="23152.3" yPos="-19464.4" />
+  <datapoints altitude="1153" height="1153" lat="33.67305" lon="-117.94854" speed="114" xPos="22605.8" yPos="-19368.1" />
+  <datapoints altitude="1137" height="1137" lat="33.67421" lon="-117.95336" speed="116" xPos="22069.2" yPos="-19212.9" />
+  <datapoints altitude="1122" height="1122" lat="33.67559" lon="-117.95815" speed="117" xPos="21536" yPos="-19028.3" />
+  <datapoints altitude="1107" height="1107" lat="33.67697" lon="-117.96286" speed="115" xPos="21011.7" yPos="-18843.7" />
+  <datapoints altitude="1093" height="1093" lat="33.67831" lon="-117.96754" speed="114" xPos="20490.7" yPos="-18664.4" />
+  <datapoints altitude="1079" height="1079" lat="33.67965" lon="-117.97217" speed="113" xPos="19975.3" yPos="-18485.2" />
+  <datapoints altitude="1067" height="1067" lat="33.68106" lon="-117.97672" speed="112" xPos="19468.8" yPos="-18296.6" />
+  <datapoints altitude="1056" height="1056" lat="33.68261" lon="-117.98119" speed="112" xPos="18971.2" yPos="-18089.2" />
+  <datapoints altitude="1046" height="1046" lat="33.68433" lon="-117.98555" speed="111" xPos="18485.8" yPos="-17859.1" />
+  <datapoints altitude="1034" height="1034" lat="33.68624" lon="-117.98978" speed="111" xPos="18014.9" yPos="-17603.6" />
+  <datapoints altitude="1021" height="1021" lat="33.68837" lon="-117.99387" speed="111" xPos="17559.6" yPos="-17318.6" />
+  <datapoints altitude="1005" height="1005" lat="33.69072" lon="-117.99776" speed="111" xPos="17126.6" yPos="-17004.2" />
+  <datapoints altitude="986" height="986" lat="33.69326" lon="-118.00153" speed="112" xPos="16706.9" yPos="-16664.4" />
+  <datapoints altitude="964" height="964" lat="33.69599" lon="-118.00518" speed="113" xPos="16300.6" yPos="-16299.1" />
+  <datapoints altitude="940" height="940" lat="33.69887" lon="-118.00875" speed="114" xPos="15903.2" yPos="-15913.8" />
+  <datapoints altitude="913" height="913" lat="33.70184" lon="-118.01228" speed="115" xPos="15510.3" yPos="-15516.4" />
+  <datapoints altitude="884" height="884" lat="33.70488" lon="-118.01576" speed="117" xPos="15122.9" yPos="-15109.6" />
+  <datapoints altitude="855" height="855" lat="33.70795" lon="-118.01923" speed="117" xPos="14736.6" yPos="-14698.8" />
+  <datapoints altitude="827" height="827" lat="33.71101" lon="-118.02267" speed="116" xPos="14353.6" yPos="-14289.3" />
+  <datapoints altitude="801" height="801" lat="33.71403" lon="-118.0261" speed="115" xPos="13971.8" yPos="-13885.2" />
+  <datapoints altitude="777" height="777" lat="33.71699" lon="-118.0295" speed="113" xPos="13593.3" yPos="-13489" />
+  <datapoints altitude="755" height="755" lat="33.71988" lon="-118.03289" speed="112" xPos="13216" yPos="-13102.2" />
+  <datapoints altitude="735" height="735" lat="33.7227" lon="-118.03624" speed="110" xPos="12843" yPos="-12724.8" />
+  <datapoints altitude="715" height="715" lat="33.72545" lon="-118.03956" speed="108" xPos="12473.5" yPos="-12356.7" />
+  <datapoints altitude="696" height="696" lat="33.72813" lon="-118.04284" speed="106" xPos="12108.3" yPos="-11998" />
+  <datapoints altitude="677" height="677" lat="33.73077" lon="-118.04609" speed="105" xPos="11746.5" yPos="-11644.7" />
+  <datapoints altitude="658" height="658" lat="33.73336" lon="-118.04928" speed="103" xPos="11391.4" yPos="-11298" />
+  <datapoints altitude="639" height="639" lat="33.73592" lon="-118.05241" speed="101" xPos="11043" yPos="-10955.3" />
+  <datapoints altitude="620" height="620" lat="33.73845" lon="-118.05549" speed="100" xPos="10700.1" yPos="-10616.6" />
+  <datapoints altitude="601" height="601" lat="33.74095" lon="-118.05852" speed="99" xPos="10362.8" yPos="-10282" />
+  <datapoints altitude="581" height="581" lat="33.74343" lon="-118.06152" speed="98" xPos="10028.9" yPos="-9950" />
+  <datapoints altitude="562" height="562" lat="33.7459" lon="-118.06448" speed="97" xPos="9699.4" yPos="-9619.3" />
+  <datapoints altitude="542" height="542" lat="33.74832" lon="-118.06741" speed="96" xPos="9373.2" yPos="-9295.3" />
+  <datapoints altitude="522" height="522" lat="33.75071" lon="-118.0703" speed="95" xPos="9051.5" yPos="-8975.3" />
+  <datapoints altitude="502" height="502" lat="33.75305" lon="-118.07314" speed="93" xPos="8735.4" yPos="-8662" />
+  <datapoints altitude="483" height="483" lat="33.75535" lon="-118.07593" speed="91" xPos="8424.8" yPos="-8354.1" />
+  <datapoints altitude="466" height="466" lat="33.75761" lon="-118.07867" speed="90" xPos="8119.8" yPos="-8051.5" />
+  <datapoints altitude="449" height="449" lat="33.75983" lon="-118.08136" speed="88" xPos="7820.3" yPos="-7754.3" />
+  <datapoints altitude="432" height="432" lat="33.76202" lon="-118.084" speed="87" xPos="7526.4" yPos="-7461" />
+  <datapoints altitude="413" height="413" lat="33.76419" lon="-118.08661" speed="86" xPos="7235.9" yPos="-7170.4" />
+  <datapoints altitude="394" height="394" lat="33.76633" lon="-118.0892" speed="85" xPos="6947.6" yPos="-6883.9" />
+  <datapoints altitude="374" height="374" lat="33.76847" lon="-118.09175" speed="84" xPos="6663.7" yPos="-6597.3" />
+  <datapoints altitude="354" height="354" lat="33.77056" lon="-118.09427" speed="83" xPos="6383.2" yPos="-6317.4" />
+  <datapoints altitude="334" height="334" lat="33.77262" lon="-118.09674" speed="82" xPos="6108.2" yPos="-6041.6" />
+  <datapoints altitude="314" height="314" lat="33.77464" lon="-118.0992" speed="81" xPos="5834.4" yPos="-5771" />
+  <datapoints altitude="295" height="295" lat="33.77663" lon="-118.10163" speed="80" xPos="5563.9" yPos="-5504.5" />
+  <datapoints altitude="277" height="277" lat="33.77858" lon="-118.10403" speed="78" xPos="5296.7" yPos="-5243.4" />
+  <datapoints altitude="260" height="260" lat="33.78052" lon="-118.10641" speed="77" xPos="5031.8" yPos="-4983.6" />
+  <datapoints altitude="246" height="246" lat="33.78246" lon="-118.10877" speed="77" xPos="4769" yPos="-4723.7" />
+  <datapoints altitude="233" height="233" lat="33.78439" lon="-118.11109" speed="76" xPos="4510.8" yPos="-4465.2" />
+  <datapoints altitude="219" height="219" lat="33.78631" lon="-118.1134" speed="76" xPos="4253.6" yPos="-4208.1" />
+  <datapoints altitude="204" height="204" lat="33.78821" lon="-118.11568" speed="75" xPos="3999.8" yPos="-3953.6" />
+  <datapoints altitude="186" height="186" lat="33.79009" lon="-118.11794" speed="74" xPos="3748.2" yPos="-3701.8" />
+  <datapoints altitude="167" height="167" lat="33.79196" lon="-118.1202" speed="74" xPos="3496.7" yPos="-3451.3" />
+  <datapoints altitude="148" height="148" lat="33.79383" lon="-118.12246" speed="74" xPos="3245.1" yPos="-3200.8" />
+  <datapoints altitude="130" height="130" lat="33.79574" lon="-118.12476" speed="75" xPos="2989" yPos="-2945" />
+  <datapoints altitude="116" height="116" lat="33.79768" lon="-118.12708" speed="76" xPos="2730.8" yPos="-2685.1" />
+  <datapoints altitude="105" height="105" lat="33.79962" lon="-118.12944" speed="77" xPos="2468.1" yPos="-2425.2" />
+  <datapoints altitude="95" height="95" lat="33.80155" lon="-118.13174" speed="76" xPos="2212" yPos="-2166.7" />
+  <datapoints altitude="82" height="82" lat="33.80339" lon="-118.13396" speed="73" xPos="1964.9" yPos="-1920.2" />
+  <datapoints altitude="63" height="63" lat="33.80511" lon="-118.13603" speed="68" xPos="1734.5" yPos="-1689.7" />
+  <datapoints altitude="41" height="41" lat="33.80673" lon="-118.13797" speed="63" xPos="1518.5" yPos="-1472.7" />
+  <datapoints altitude="20" height="20" lat="33.80827" lon="-118.13983" speed="60" xPos="1311.5" yPos="-1266.4" />
+  <datapoints altitude="20" height="20" lat="33.80979" lon="-118.14168" speed="60" xPos="1105.5" yPos="-1062.7" />
+  <datapoints altitude="20" height="20" lat="33.81124" lon="-118.14343" speed="57" xPos="910.7" yPos="-868.5" />
+  <datapoints altitude="20" height="20" lat="33.81253" lon="-118.14499" speed="51" xPos="737" yPos="-695.6" />
+  <datapoints altitude="20" height="20" lat="33.81363" lon="-118.14632" speed="44" xPos="589" yPos="-548.3" />
+  <datapoints altitude="20" height="20" lat="33.81456" lon="-118.14742" speed="37" xPos="466.5" yPos="-423.7" />
+  <datapoints altitude="20" height="20" lat="33.81528" lon="-118.14831" speed="29" xPos="367.5" yPos="-327.2" />
+  <datapoints altitude="20" height="20" lat="33.8158" lon="-118.14895" speed="21" xPos="296.2" yPos="-257.5" />
+  <datapoints altitude="20" height="20" lat="33.81618" lon="-118.14939" speed="15" xPos="247.2" yPos="-206.6" />
+  <datapoints altitude="20" height="20" lat="33.81646" lon="-118.14972" speed="11" xPos="210.5" yPos="-169.1" />
+  <plandata acClass="J" acId="SWA3813" acMode="A" acType="B38M" airportId="LGB" destination="LGB" eta="" identifier="SWA3813" origin="PHX" route="" runway="30" ssrCode="1546" tagType="ScheduledFlight" tailNumber="N8855Q" trEnd="1780287580" trEndTime="2026-05-31 21:19:40" trStart="1780287100" trStartTime="2026-05-31 21:11:40" />
+  <timestamps>1780287100</timestamps>
+  <timestamps>1780287104</timestamps>
+  <timestamps>1780287108</timestamps>
+  <timestamps>1780287112</timestamps>
+  <timestamps>1780287116</timestamps>
+  <timestamps>1780287120</timestamps>
+  <timestamps>1780287124</timestamps>
+  <timestamps>1780287128</timestamps>
+  <timestamps>1780287132</timestamps>
+  <timestamps>1780287136</timestamps>
+  <timestamps>1780287140</timestamps>
+  <timestamps>1780287144</timestamps>
+  <timestamps>1780287148</timestamps>
+  <timestamps>1780287152</timestamps>
+  <timestamps>1780287156</timestamps>
+  <timestamps>1780287160</timestamps>
+  <timestamps>1780287164</timestamps>
+  <timestamps>1780287168</timestamps>
+  <timestamps>1780287172</timestamps>
+  <timestamps>1780287176</timestamps>
+  <timestamps>1780287180</timestamps>
+  <timestamps>1780287184</timestamps>
+  <timestamps>1780287188</timestamps>
+  <timestamps>1780287192</timestamps>
+  <timestamps>1780287196</timestamps>
+  <timestamps>1780287200</timestamps>
+  <timestamps>1780287204</timestamps>
+  <timestamps>1780287208</timestamps>
+  <timestamps>1780287212</timestamps>
+  <timestamps>1780287216</timestamps>
+  <timestamps>1780287220</timestamps>
+  <timestamps>1780287224</timestamps>
+  <timestamps>1780287228</timestamps>
+  <timestamps>1780287232</timestamps>
+  <timestamps>1780287236</timestamps>
+  <timestamps>1780287240</timestamps>
+  <timestamps>1780287244</timestamps>
+  <timestamps>1780287248</timestamps>
+  <timestamps>1780287252</timestamps>
+  <timestamps>1780287256</timestamps>
+  <timestamps>1780287260</timestamps>
+  <timestamps>1780287264</timestamps>
+  <timestamps>1780287268</timestamps>
+  <timestamps>1780287272</timestamps>
+  <timestamps>1780287276</timestamps>
+  <timestamps>1780287280</timestamps>
+  <timestamps>1780287284</timestamps>
+  <timestamps>1780287288</timestamps>
+  <timestamps>1780287292</timestamps>
+  <timestamps>1780287296</timestamps>
+  <timestamps>1780287300</timestamps>
+  <timestamps>1780287304</timestamps>
+  <timestamps>1780287308</timestamps>
+  <timestamps>1780287312</timestamps>
+  <timestamps>1780287316</timestamps>
+  <timestamps>1780287320</timestamps>
+  <timestamps>1780287324</timestamps>
+  <timestamps>1780287328</timestamps>
+  <timestamps>1780287332</timestamps>
+  <timestamps>1780287336</timestamps>
+  <timestamps>1780287340</timestamps>
+  <timestamps>1780287344</timestamps>
+  <timestamps>1780287348</timestamps>
+  <timestamps>1780287352</timestamps>
+  <timestamps>1780287356</timestamps>
+  <timestamps>1780287360</timestamps>
+  <timestamps>1780287364</timestamps>
+  <timestamps>1780287368</timestamps>
+  <timestamps>1780287372</timestamps>
+  <timestamps>1780287376</timestamps>
+  <timestamps>1780287380</timestamps>
+  <timestamps>1780287384</timestamps>
+  <timestamps>1780287388</timestamps>
+  <timestamps>1780287392</timestamps>
+  <timestamps>1780287396</timestamps>
+  <timestamps>1780287400</timestamps>
+  <timestamps>1780287404</timestamps>
+  <timestamps>1780287408</timestamps>
+  <timestamps>1780287412</timestamps>
+  <timestamps>1780287416</timestamps>
+  <timestamps>1780287420</timestamps>
+  <timestamps>1780287424</timestamps>
+  <timestamps>1780287428</timestamps>
+  <timestamps>1780287432</timestamps>
+  <timestamps>1780287436</timestamps>
+  <timestamps>1780287440</timestamps>
+  <timestamps>1780287444</timestamps>
+  <timestamps>1780287448</timestamps>
+  <timestamps>1780287452</timestamps>
+  <timestamps>1780287456</timestamps>
+  <timestamps>1780287460</timestamps>
+  <timestamps>1780287464</timestamps>
+  <timestamps>1780287468</timestamps>
+  <timestamps>1780287472</timestamps>
+  <timestamps>1780287476</timestamps>
+  <timestamps>1780287480</timestamps>
+  <timestamps>1780287484</timestamps>
+  <timestamps>1780287488</timestamps>
+  <timestamps>1780287492</timestamps>
+  <timestamps>1780287496</timestamps>
+  <timestamps>1780287500</timestamps>
+  <timestamps>1780287504</timestamps>
+  <timestamps>1780287508</timestamps>
+  <timestamps>1780287512</timestamps>
+  <timestamps>1780287516</timestamps>
+  <timestamps>1780287520</timestamps>
+  <timestamps>1780287524</timestamps>
+  <timestamps>1780287528</timestamps>
+  <timestamps>1780287532</timestamps>
+  <timestamps>1780287536</timestamps>
+  <timestamps>1780287540</timestamps>
+  <timestamps>1780287544</timestamps>
+  <timestamps>1780287548</timestamps>
+  <timestamps>1780287552</timestamps>
+  <timestamps>1780287556</timestamps>
+  <timestamps>1780287560</timestamps>
+  <timestamps>1780287564</timestamps>
+  <timestamps>1780287568</timestamps>
+  <timestamps>1780287572</timestamps>
+  <timestamps>1780287576</timestamps>
+  <timestamps>1780287580</timestamps>
+</track>
