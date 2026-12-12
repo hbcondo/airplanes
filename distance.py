@@ -1,7 +1,8 @@
 import csv
 import httpx
 import json
-import sqlite3
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from math import cos, hypot, radians
 from pathlib import Path
@@ -10,10 +11,12 @@ import xml.etree.ElementTree as ET
 
 
 DATA_DIR = Path(__file__).with_name("data")
-DB_FILE = DATA_DIR / "index.sqlite"
 WEBTRAK_BASE_URL = "https://webtrak-us02.emsbk.com/WebTrak/lgb3/data"
-WEBTRAK_START_TIME = "2026-09-07 07:00:00"
-MAX_DISTANCE_FEET = 5280
+WEBTRAK_START_TIME = "2026-12-11 07:00:00"
+DOWNLOAD_WORKERS = 8
+MAX_DISTANCE_FEET = 1300
+MAX_ALTITUDE_FEET = 1200
+METERS_PER_FOOT = 0.3048
 BOUNDARY = [
     (-118.0967193, 33.779374),
     (-118.0937857, 33.7851952),
@@ -166,6 +169,7 @@ def radar_rows(root):
         try:
             lon = float(row[8])
             lat = float(row[9])
+            altitude = float(row[10]) / METERS_PER_FOOT
         except ValueError:
             continue
 
@@ -177,149 +181,27 @@ def radar_rows(root):
             "airport": row[4],
             "aircraft_type": row[5],
             "callsign": row[6],
+            "category": row[7],
             "lon": lon,
             "lat": lat,
-            "altitude": row[10],
+            "altitude": altitude,
             "speed": row[11] if len(row) > 11 else "",
             "tail_number": row[12] if len(row) > 12 else "",
-        }
-
-
-def init_db():
-    DATA_DIR.mkdir(exist_ok=True)
-    connection = sqlite3.connect(DB_FILE)
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS radar_rows (
-            source_file TEXT NOT NULL,
-            row_number INTEGER NOT NULL,
-            date TEXT NOT NULL,
-            timestamp TEXT NOT NULL,
-            track_id TEXT NOT NULL,
-            flight_status TEXT,
-            airport TEXT,
-            aircraft_type TEXT,
-            callsign TEXT,
-            lon REAL NOT NULL,
-            lat REAL NOT NULL,
-            altitude TEXT,
-            speed TEXT,
-            tail_number TEXT,
-            PRIMARY KEY (source_file, row_number)
-        )
-        """
-    )
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS indexed_files (
-            source_file TEXT PRIMARY KEY
-        )
-        """
-    )
-    connection.execute(
-        """
-        CREATE INDEX IF NOT EXISTS idx_radar_rows_date_track_time
-        ON radar_rows (date, track_id, timestamp)
-        """
-    )
-    return connection
-
-
-def open_readonly_db():
-    if not DB_FILE.exists():
-        raise FileNotFoundError(f"SQLite index not found: {DB_FILE}")
-
-    return sqlite3.connect(f"file:{DB_FILE}?mode=ro", uri=True)
-
-
-def index_mobile_file(connection, data_file, target_date):
-    source_file = str(data_file.relative_to(DATA_DIR))
-    already_indexed = connection.execute(
-        "SELECT 1 FROM indexed_files WHERE source_file = ?",
-        (source_file,),
-    ).fetchone()
-    if already_indexed:
-        return
-
-    data_text = data_file.read_text()
-    data_date = xml_date(data_text, "startTime") or xml_date(data_text, "endTime")
-    if data_date != target_date:
-        return
-
-    root = ET.fromstring(data_text)
-    rows = [
-        (
-            source_file,
-            row["row_number"],
-            target_date.isoformat(),
-            row["timestamp"],
-            row["track_id"],
-            row["flight_status"],
-            row["airport"],
-            row["aircraft_type"],
-            row["callsign"],
-            row["lon"],
-            row["lat"],
-            row["altitude"],
-            row["speed"],
-            row["tail_number"],
-        )
-        for row in radar_rows(root)
-        if row["airport"] == "LGB" and row["flight_status"] == "A"
-    ]
-
-    connection.executemany(
-        """
-        INSERT OR IGNORE INTO radar_rows (
-            source_file, row_number, date, timestamp, track_id, flight_status,
-            airport, aircraft_type, callsign, lon, lat, altitude, speed,
-            tail_number
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        rows,
-    )
-    connection.execute(
-        "INSERT OR IGNORE INTO indexed_files (source_file) VALUES (?)",
-        (source_file,),
-    )
-
-
-def radar_rows_from_db(connection, target_date):
-    cursor = connection.execute(
-        """
-        SELECT timestamp, track_id, flight_status, airport, aircraft_type,
-               callsign, lon, lat, altitude, speed, tail_number
-        FROM radar_rows
-        WHERE date = ?
-        ORDER BY track_id, timestamp
-        """,
-        (target_date.isoformat(),),
-    )
-
-    for row in cursor:
-        yield {
-            "timestamp": row[0],
-            "track_id": row[1],
-            "flight_status": row[2],
-            "airport": row[3],
-            "aircraft_type": row[4],
-            "callsign": row[5],
-            "lon": row[6],
-            "lat": row[7],
-            "altitude": row[8],
-            "speed": row[9],
-            "tail_number": row[10],
+            "departure": row[14] if len(row) > 14 else "",
+            "destination": row[15] if len(row) > 15 else "",
         }
 
 
 def handle_window_from_xml(xml_text):
     root = ET.fromstring(xml_text)
+    if root.tag == "error" and root.get("faultCode") == "3" and root.get("faultDescription") == "Invalid request":
+        return None
     start_handle = root.attrib.get("startHandle")
     end_handle = root.attrib.get("endHandle")
     start_time = root.attrib.get("startTime")
     end_time = root.attrib.get("endTime")
 
-    if start_handle and end_handle and end_time:
+    if start_handle and end_handle and start_time and end_time:
         return start_handle, end_handle, start_time, end_time
 
     preview = xml_text[:200].replace("\n", " ")
@@ -342,151 +224,157 @@ def handle_window_for_time(client, value):
     return handle_window_from_xml(handle_response.text)
 
 
-def fetch_mobile_file(client, handle, output_dir):
-    output_file = output_dir / f"{handle}.mobile"
-
-    if output_file.exists():
-        return output_file, output_file.read_text(), False
-
-    mobile_url = f"{WEBTRAK_BASE_URL}/{handle}.mobile"
+def fetch_mobile_for_date(client, output_file, target_date):
+    mobile_url = f"{WEBTRAK_BASE_URL}/{output_file.name}"
     mobile_response = client.get(mobile_url)
     mobile_response.raise_for_status()
-    output_file.write_bytes(mobile_response.content)
-    return output_file, mobile_response.text, True
+    mobile_text = mobile_response.text
+    mobile_date = xml_date(mobile_text, "startTime") or xml_date(mobile_text, "endTime")
+    if mobile_date == target_date:
+        output_file.write_bytes(mobile_response.content)
 
 
 def fetch_webtrak_mobile_data(start_time=WEBTRAK_START_TIME, data_dir=DATA_DIR):
     target_date = date_from_start_time(start_time)
     output_dir = data_dir_for_date(target_date, data_dir)
-    saved_files = []
+    downloads = []
     seen_times = set()
-    seen_handles = set()
+    files = {}
 
-    with httpx.Client(timeout=30.0) as client:
+    with httpx.Client(timeout=30.0) as client, ThreadPoolExecutor(
+        max_workers=DOWNLOAD_WORKERS
+    ) as pool:
         current_time = start_time
         output_dir.mkdir(parents=True, exist_ok=True)
 
         while current_time and current_time not in seen_times:
             seen_times.add(current_time)
-            start_handle, end_handle, window_start_time, window_end_time = (
-                handle_window_for_time(client, current_time)
-            )
+            window = handle_window_for_time(client, current_time)
+            if window is None:
+                message = f"WebTrak rejected the handle request for {current_time} (fault 3)."
+                if not files and not any(output_dir.glob("*.mobile")):
+                    raise ValueError(f"{message} No cached .mobile files in {output_dir}.")
+                print(f"{message} Processing available files; coverage may be incomplete.",
+                      file=sys.stderr)
+                break
+            start_handle, end_handle, window_start_time, window_end_time = window
 
             window_date = datetime.strptime(window_start_time[:10], "%Y-%m-%d").date()
             if window_date != target_date:
                 break
 
             for handle in range(int(start_handle), int(end_handle) + 1):
-                handle = str(handle)
-                if handle in seen_handles:
+                if handle in files:
                     continue
 
-                seen_handles.add(handle)
-                output_file, mobile_text, downloaded = fetch_mobile_file(
-                    client, handle, output_dir
-                )
-
-                mobile_date = xml_date(mobile_text, "startTime") or xml_date(
-                    mobile_text, "endTime"
-                )
-                if mobile_date != target_date:
-                    if downloaded:
-                        output_file.unlink()
-                    continue
-
-                saved_files.append(output_file)
+                path = output_dir / f"{handle}.mobile"
+                files[handle] = path
+                if not path.is_file():
+                    downloads.append(pool.submit(fetch_mobile_for_date, client, path, target_date))
 
             current_time = window_end_time
 
-    return saved_files
+        for download in downloads:
+            download.result()
+    return [path for path in files.values() if path.is_file()]
 
 
-def main(fetch_data=False, index_data=False):
+def matching_rows(rows):
+    # WebTrak rounds to whole meters, so 366 m qualifies at 1,200 feet.
+    ceiling = round(MAX_ALTITUDE_FEET * METERS_PER_FOOT) / METERS_PER_FOOT
+    for row in rows:
+        if row["altitude"] <= ceiling:
+            distance = point_to_polygon_distance((row["lon"], row["lat"]), BOUNDARY)
+            if distance <= MAX_DISTANCE_FEET:
+                yield row, distance
+
+
+def print_table(headers, rows):
+    widths = [max(3, max(map(len, column))) for column in zip(headers, *rows)]
+
+    def print_row(cells):
+        print("| " + " | ".join(cell.ljust(width) for cell, width in zip(cells, widths)) + " |")
+
+    print_row(headers)
+    print_row(["-" * width for width in widths])
+    for row in rows:
+        print_row(row)
+
+
+def main(fetch_data=False):
     target_date = date_from_start_time(WEBTRAK_START_TIME)
     if fetch_data:
         fetch_webtrak_mobile_data()
 
-    connection = init_db() if index_data else open_readonly_db()
+    day_dir = data_dir_for_date(target_date)
+    files = sorted(day_dir.glob("*.mobile"))
+    if not files:
+        raise FileNotFoundError(f"No data files found in {day_dir}")
 
-    matches_by_callsign = {}
+    matches = []
+    for path in files:
+        root = ET.parse(path).getroot()
+        file_time = root.get("startTime") or root.get("endTime", "")
+        if file_time[:10] == target_date.isoformat():
+            matches.extend(matching_rows(radar_rows(root)))
 
-    if index_data:
-        data_files = sorted(data_dir_for_date(target_date).glob("*.mobile"))
-        if not data_files:
-            raise FileNotFoundError(f"No data files found in {data_dir_for_date(target_date)}")
-
-        for data_file in data_files:
-            index_mobile_file(connection, data_file, target_date)
-        connection.commit()
-
-    for row in radar_rows_from_db(connection, target_date):
-        point = (row["lon"], row["lat"])
-        distance_feet = point_to_polygon_distance(point, BOUNDARY)
-
-        if distance_feet > MAX_DISTANCE_FEET:
-            continue
-
-        match = (
-            distance_feet,
-            row["track_id"],
-            row["callsign"],
-            row["aircraft_type"],
-            row["tail_number"],
-            row["timestamp"],
-            row["lon"],
-            row["lat"],
-            row["altitude"],
-        )
-        callsign = row["callsign"] or row["track_id"]
+    passes = []
+    previous_track = previous_time = None
+    matches.sort(key=lambda item: (item[0]["track_id"], item[0]["timestamp"]))
+    for row, distance_feet in matches:
+        match = (row, distance_feet)
+        timestamp = datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S")
         if (
-            callsign not in matches_by_callsign
-            or distance_feet < matches_by_callsign[callsign][0]
+            row["track_id"] != previous_track
+            or (timestamp - previous_time).total_seconds() > 60
         ):
-            matches_by_callsign[callsign] = match
+            passes.append(match)
+        else:
+            best_row, best_distance = passes[-1]
+            if (distance_feet, row["altitude"]) < (best_distance, best_row["altitude"]):
+                passes[-1] = match
+        previous_track = row["track_id"]
+        previous_time = timestamp
 
-    print(
-        "count,distance_to_boundary_feet,track_id,callsign,aircraft_type,tail_number,"
-        "timestamp,lon,lat,altitude"
-    )
+    print(f"Aircraft passes for {target_date}\n")
+    headers = ["#", "Time", "Altitude (ft)", "Boundary dist. (ft)", "Departure Airport",
+               "Destination Airport", "Flight status", "Callsign", "Aircraft", "Tail number"]
+    rows = []
     features = []
-    for count, match in enumerate(
-        sorted(matches_by_callsign.values(), key=lambda match: match[5]),
+    status_labels = {"A": "Arriving", "D": "Departing", "O": "Overflight"}
+    for count, (row, distance_feet) in enumerate(
+        sorted(passes, key=lambda match: match[0]["timestamp"]),
         start=1,
     ):
-        (
-            distance_feet,
-            track_id,
-            callsign,
-            aircraft_type,
-            tail_number,
-            timestamp,
-            lon,
-            lat,
-            altitude,
-        ) = match
-        print(
-            f"{count},{distance_feet:.1f},{track_id},{callsign},{aircraft_type},{tail_number},"
-            f"{timestamp},{lon:.6f},{lat:.6f},{altitude}"
-        )
+        timestamp = row["timestamp"]
+        altitude = row["altitude"]
+        status = row["flight_status"]
+        time = datetime.strptime(timestamp, "%Y%m%d%H%M%S").strftime("%I:%M:%S %p").lstrip("0")
+        rows.append([str(count), time, f"{altitude:,.0f}", f"{distance_feet:,.1f}",
+                     row["departure"] or "—", row["destination"] or "—",
+                     status_labels.get(status, status or "Unknown"),
+                     row["callsign"], row["aircraft_type"], row["tail_number"]])
         features.append(
             {
                 "type": "Feature",
                 "properties": {
                     "count": count,
                     "distance_to_boundary_feet": round(distance_feet, 1),
-                    "track_id": track_id,
-                    "callsign": callsign,
-                    "aircraft_type": aircraft_type,
-                    "tail_number": tail_number,
+                    "track_id": row["track_id"],
+                    "callsign": row["callsign"],
+                    "aircraft_type": row["aircraft_type"],
+                    "tail_number": row["tail_number"],
                     "timestamp": timestamp,
                     "altitude": altitude,
                 },
                 "geometry": {
                     "type": "Point",
-                    "coordinates": [lon, lat],
+                    "coordinates": [row["lon"], row["lat"]],
                 },
             }
         )
+
+    print_table(headers, rows)
 
     features.insert(
         0,
@@ -512,4 +400,4 @@ def main(fetch_data=False, index_data=False):
     )
 
 if __name__ == "__main__":
-    main()
+    main(True)
