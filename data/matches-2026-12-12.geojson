@@ -1,0 +1,1406 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "boundary"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -118.0967193,
+              33.779374
+            ],
+            [
+              -118.0937857,
+              33.7851952
+            ],
+            [
+              -118.0924045,
+              33.7845959
+            ],
+            [
+              -118.0915856,
+              33.7776976
+            ],
+            [
+              -118.0930279,
+              33.7750967
+            ],
+            [
+              -118.0968048,
+              33.7746903
+            ],
+            [
+              -118.0967193,
+              33.779374
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 1,
+        "distance_to_boundary_feet": 603.6,
+        "track_id": "82928697",
+        "callsign": "SWA1823",
+        "aircraft_type": "B38M",
+        "tail_number": "N8794Q",
+        "timestamp": "20261212072406",
+        "altitude": 1128.6089238845143
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09856,
+          33.77391
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 2,
+        "distance_to_boundary_feet": 474.4,
+        "track_id": "82928665",
+        "callsign": "SWA1784",
+        "aircraft_type": "B738",
+        "tail_number": "N8578Q",
+        "timestamp": "20261212074022",
+        "altitude": 1174.540682414698
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09719,
+          33.77343
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 3,
+        "distance_to_boundary_feet": 614.8,
+        "track_id": "82928378",
+        "callsign": "N207JB",
+        "aircraft_type": "CL60",
+        "tail_number": "N207JB",
+        "timestamp": "20261212075501",
+        "altitude": 1082.6771653543306
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0988,
+          33.77439
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 4,
+        "distance_to_boundary_feet": 749.0,
+        "track_id": "82925015",
+        "callsign": "SWA433",
+        "aircraft_type": "B737",
+        "tail_number": "N7848A",
+        "timestamp": "20261212082910",
+        "altitude": 1062.992125984252
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09927,
+          33.77456
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 5,
+        "distance_to_boundary_feet": 1110.6,
+        "track_id": "82925218",
+        "callsign": "SWA2770",
+        "aircraft_type": "B38M",
+        "tail_number": "N8814K",
+        "timestamp": "20261212084103",
+        "altitude": 1043.3070866141732
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.10045,
+          33.77566
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 6,
+        "distance_to_boundary_feet": 595.0,
+        "track_id": "82925225",
+        "callsign": "SWA4021",
+        "aircraft_type": "B38M",
+        "tail_number": "N8797Q",
+        "timestamp": "20261212084308",
+        "altitude": 1108.9238845144357
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09745,
+          33.77315
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 7,
+        "distance_to_boundary_feet": 586.5,
+        "track_id": "82925494",
+        "callsign": "SWA1671",
+        "aircraft_type": "B737",
+        "tail_number": "N257WN",
+        "timestamp": "20261212091136",
+        "altitude": 1102.3622047244094
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09854,
+          33.77398
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 8,
+        "distance_to_boundary_feet": 574.7,
+        "track_id": "82925584",
+        "callsign": "SWA3446",
+        "aircraft_type": "B38M",
+        "tail_number": "N8728Q",
+        "timestamp": "20261212091915",
+        "altitude": 1115.4855643044618
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09865,
+          33.77433
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 9,
+        "distance_to_boundary_feet": 471.4,
+        "track_id": "82925816",
+        "callsign": "N3610E",
+        "aircraft_type": "C172",
+        "tail_number": "N3610E",
+        "timestamp": "20261212093440",
+        "altitude": 1171.259842519685
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0976,
+          33.77358
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 10,
+        "distance_to_boundary_feet": 451.1,
+        "track_id": "82926295",
+        "callsign": "N80238",
+        "aircraft_type": "C172",
+        "tail_number": "N80238",
+        "timestamp": "20261212100749",
+        "altitude": 1197.50656167979
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09757,
+          33.77363
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 11,
+        "distance_to_boundary_feet": 640.5,
+        "track_id": "82926210",
+        "callsign": "N308PA",
+        "aircraft_type": "SR20",
+        "tail_number": "N308PA",
+        "timestamp": "20261212100956",
+        "altitude": 1066.272965879265
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09847,
+          33.77361
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 12,
+        "distance_to_boundary_feet": 788.3,
+        "track_id": "82926255",
+        "callsign": "N927KR",
+        "aircraft_type": "P28A",
+        "tail_number": "N927KR",
+        "timestamp": "20261212101403",
+        "altitude": 1197.50656167979
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09755,
+          33.77262
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 13,
+        "distance_to_boundary_feet": 1156.0,
+        "track_id": "82926394",
+        "callsign": "SWA4105",
+        "aircraft_type": "B737",
+        "tail_number": "N7876A",
+        "timestamp": "20261212102035",
+        "altitude": 1026.9028871391076
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.1006,
+          33.77565
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 14,
+        "distance_to_boundary_feet": 533.2,
+        "track_id": "82926454",
+        "callsign": "SWA2086",
+        "aircraft_type": "B38M",
+        "tail_number": "N8913S",
+        "timestamp": "20261212102349",
+        "altitude": 1079.3963254593175
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09812,
+          33.77372
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 15,
+        "distance_to_boundary_feet": 951.1,
+        "track_id": "82926428",
+        "callsign": "N53HK",
+        "aircraft_type": "TBM7",
+        "tail_number": "N53HK",
+        "timestamp": "20261212102602",
+        "altitude": 1174.540682414698
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09645,
+          33.7721
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 16,
+        "distance_to_boundary_feet": 727.6,
+        "track_id": "82926306",
+        "callsign": "N442CA",
+        "aircraft_type": "P28A",
+        "tail_number": "N442CA",
+        "timestamp": "20261212103442",
+        "altitude": 1200.7874015748032
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09773,
+          33.77285
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 17,
+        "distance_to_boundary_feet": 663.9,
+        "track_id": "82926578",
+        "callsign": "SWA1583",
+        "aircraft_type": "B38M",
+        "tail_number": "N8717M",
+        "timestamp": "20261212103721",
+        "altitude": 1085.9580052493438
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09897,
+          33.77442
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 18,
+        "distance_to_boundary_feet": 562.2,
+        "track_id": "82926325",
+        "callsign": "N789FA",
+        "aircraft_type": "C172",
+        "tail_number": "N789FA",
+        "timestamp": "20261212104124",
+        "altitude": 1099.0813648293963
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0978,
+          33.77339
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 19,
+        "distance_to_boundary_feet": 595.2,
+        "track_id": "82926810",
+        "callsign": "N776D",
+        "aircraft_type": "BE35",
+        "tail_number": "N776D",
+        "timestamp": "20261212105219",
+        "altitude": 1003.9370078740156
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09863,
+          33.77409
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 20,
+        "distance_to_boundary_feet": 694.6,
+        "track_id": "82926415",
+        "callsign": "N821FR",
+        "aircraft_type": "SLG2",
+        "tail_number": "N821FR",
+        "timestamp": "20261212105921",
+        "altitude": 1145.01312335958
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0981,
+          33.77312
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 21,
+        "distance_to_boundary_feet": 528.4,
+        "track_id": "82926927",
+        "callsign": "N661JM",
+        "aircraft_type": "E35L",
+        "tail_number": "N661JM",
+        "timestamp": "20261212110417",
+        "altitude": 1118.7664041994751
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09762,
+          33.77341
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 22,
+        "distance_to_boundary_feet": 601.4,
+        "track_id": "82926990",
+        "callsign": "SWA3447",
+        "aircraft_type": "B738",
+        "tail_number": "N8535S",
+        "timestamp": "20261212110653",
+        "altitude": 1092.51968503937
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09737,
+          33.77311
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 23,
+        "distance_to_boundary_feet": 665.4,
+        "track_id": "82927042",
+        "callsign": "N895MK",
+        "aircraft_type": "C25A",
+        "tail_number": "N895MK",
+        "timestamp": "20261212110926",
+        "altitude": 1102.3622047244094
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09894,
+          33.77427
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 24,
+        "distance_to_boundary_feet": 681.3,
+        "track_id": "82926667",
+        "callsign": "N48340",
+        "aircraft_type": "C152",
+        "tail_number": "N48340",
+        "timestamp": "20261212111345",
+        "altitude": 1177.8215223097113
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09878,
+          33.7738
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 25,
+        "distance_to_boundary_feet": 537.7,
+        "track_id": "82927138",
+        "callsign": "SWA3410",
+        "aircraft_type": "B38M",
+        "tail_number": "N8933Q",
+        "timestamp": "20261212111915",
+        "altitude": 1049.8687664041995
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09827,
+          33.77386
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 26,
+        "distance_to_boundary_feet": 442.3,
+        "track_id": "82927349",
+        "callsign": "N457TS",
+        "aircraft_type": "DA42",
+        "tail_number": "N457TS",
+        "timestamp": "20261212113132",
+        "altitude": 1040.02624671916
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09789,
+          33.77388
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 27,
+        "distance_to_boundary_feet": 753.8,
+        "track_id": "82927615",
+        "callsign": "N248DG",
+        "aircraft_type": "SR22",
+        "tail_number": "N248DG",
+        "timestamp": "20261212114328",
+        "altitude": 1072.8346456692914
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09929,
+          33.77474
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 28,
+        "distance_to_boundary_feet": 519.3,
+        "track_id": "82927189",
+        "callsign": "",
+        "aircraft_type": "C172",
+        "tail_number": "",
+        "timestamp": "20261212114818",
+        "altitude": 1082.6771653543306
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09808,
+          33.77374
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 29,
+        "distance_to_boundary_feet": 527.0,
+        "track_id": "82927615",
+        "callsign": "N248DG",
+        "aircraft_type": "SR22",
+        "tail_number": "N248DG",
+        "timestamp": "20261212115111",
+        "altitude": 1049.8687664041995
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09761,
+          33.77341
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 30,
+        "distance_to_boundary_feet": 495.3,
+        "track_id": "82927479",
+        "callsign": "",
+        "aircraft_type": "C172",
+        "tail_number": "",
+        "timestamp": "20261212115343",
+        "altitude": 1145.01312335958
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09784,
+          33.77364
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 31,
+        "distance_to_boundary_feet": 549.7,
+        "track_id": "82927700",
+        "callsign": "N7878S",
+        "aircraft_type": "SLG2",
+        "tail_number": "N7878S",
+        "timestamp": "20261212115631",
+        "altitude": 1085.9580052493438
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09799,
+          33.77355
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 32,
+        "distance_to_boundary_feet": 634.7,
+        "track_id": "82927717",
+        "callsign": "",
+        "aircraft_type": "",
+        "tail_number": "",
+        "timestamp": "20261212120518",
+        "altitude": 1076.1154855643044
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09885,
+          33.77432
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 33,
+        "distance_to_boundary_feet": 542.3,
+        "track_id": "82927889",
+        "callsign": "SWA4266",
+        "aircraft_type": "B738",
+        "tail_number": "N8561Z",
+        "timestamp": "20261212121437",
+        "altitude": 1076.1154855643044
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09843,
+          33.77407
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 34,
+        "distance_to_boundary_feet": 637.7,
+        "track_id": "82927982",
+        "callsign": "SWA2910",
+        "aircraft_type": "B38M",
+        "tail_number": "N871HK",
+        "timestamp": "20261212122243",
+        "altitude": 1066.272965879265
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09886,
+          33.77432
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 35,
+        "distance_to_boundary_feet": 784.1,
+        "track_id": "82927558",
+        "callsign": "N126NG",
+        "aircraft_type": "DA42",
+        "tail_number": "N126NG",
+        "timestamp": "20261212122658",
+        "altitude": 1177.8215223097113
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09772,
+          33.77268
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 36,
+        "distance_to_boundary_feet": 554.3,
+        "track_id": "82928123",
+        "callsign": "",
+        "aircraft_type": "PC12",
+        "tail_number": "",
+        "timestamp": "20261212123222",
+        "altitude": 1102.3622047244094
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09791,
+          33.77348
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 37,
+        "distance_to_boundary_feet": 592.4,
+        "track_id": "82928295",
+        "callsign": "SWA503",
+        "aircraft_type": "B38M",
+        "tail_number": "N8721J",
+        "timestamp": "20261212123700",
+        "altitude": 1174.540682414698
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0986,
+          33.77405
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 38,
+        "distance_to_boundary_feet": 576.1,
+        "track_id": "82928787",
+        "callsign": "N646CB",
+        "aircraft_type": "C172",
+        "tail_number": "N646CB",
+        "timestamp": "20261212124012",
+        "altitude": 915.3543307086613
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09736,
+          33.77318
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 39,
+        "distance_to_boundary_feet": 522.3,
+        "track_id": "82928853",
+        "callsign": "EJA934",
+        "aircraft_type": "C68A",
+        "tail_number": "N934QS",
+        "timestamp": "20261212124535",
+        "altitude": 1115.4855643044618
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09806,
+          33.77371
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 40,
+        "distance_to_boundary_feet": 637.1,
+        "track_id": "82928787",
+        "callsign": "N646CB",
+        "aircraft_type": "C172",
+        "tail_number": "N646CB",
+        "timestamp": "20261212125013",
+        "altitude": 1102.3622047244094
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09788,
+          33.77319
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 41,
+        "distance_to_boundary_feet": 564.7,
+        "track_id": "82929192",
+        "callsign": "DAL1116",
+        "aircraft_type": "BCS1",
+        "tail_number": "N141DU",
+        "timestamp": "20261212131105",
+        "altitude": 1059.7112860892387
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09855,
+          33.77415
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 42,
+        "distance_to_boundary_feet": 767.0,
+        "track_id": "82929179",
+        "callsign": "",
+        "aircraft_type": "",
+        "tail_number": "",
+        "timestamp": "20261212131323",
+        "altitude": 1128.6089238845143
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09933,
+          33.77494
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 43,
+        "distance_to_boundary_feet": 481.6,
+        "track_id": "82929241",
+        "callsign": "N38GJ",
+        "aircraft_type": "C414",
+        "tail_number": "N38GJ",
+        "timestamp": "20261212132453",
+        "altitude": 1181.1023622047244
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0977,
+          33.7736
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 44,
+        "distance_to_boundary_feet": 544.1,
+        "track_id": "82929362",
+        "callsign": "SWA1891",
+        "aircraft_type": "B738",
+        "tail_number": "N8670A",
+        "timestamp": "20261212132726",
+        "altitude": 1049.8687664041995
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09787,
+          33.77349
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 45,
+        "distance_to_boundary_feet": 512.9,
+        "track_id": "82928977",
+        "callsign": "N8366X",
+        "aircraft_type": "C172",
+        "tail_number": "N8366X",
+        "timestamp": "20261212133140",
+        "altitude": 1089.238845144357
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09776,
+          33.77353
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 46,
+        "distance_to_boundary_feet": 548.1,
+        "track_id": "82929437",
+        "callsign": "SWA3826",
+        "aircraft_type": "B38M",
+        "tail_number": "N8793Q",
+        "timestamp": "20261212133409",
+        "altitude": 1095.8005249343832
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09777,
+          33.77342
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 47,
+        "distance_to_boundary_feet": 677.7,
+        "track_id": "82929319",
+        "callsign": "",
+        "aircraft_type": "PA44",
+        "tail_number": "",
+        "timestamp": "20261212133730",
+        "altitude": 1194.2257217847769
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09897,
+          33.77423
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 48,
+        "distance_to_boundary_feet": 652.6,
+        "track_id": "82929495",
+        "callsign": "ASA717",
+        "aircraft_type": "B739",
+        "tail_number": "N253AK",
+        "timestamp": "20261212134014",
+        "altitude": 1082.6771653543306
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09725,
+          33.77294
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 49,
+        "distance_to_boundary_feet": 578.4,
+        "track_id": "82929527",
+        "callsign": "SWA2602",
+        "aircraft_type": "B737",
+        "tail_number": "N485WN",
+        "timestamp": "20261212134246",
+        "altitude": 1043.3070866141732
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09858,
+          33.77411
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 50,
+        "distance_to_boundary_feet": 971.8,
+        "track_id": "82929575",
+        "callsign": "SWA4050",
+        "aircraft_type": "B38M",
+        "tail_number": "N8936Q",
+        "timestamp": "20261212134456",
+        "altitude": 1095.8005249343832
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09638,
+          33.77205
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 51,
+        "distance_to_boundary_feet": 640.6,
+        "track_id": "82929666",
+        "callsign": "N66083",
+        "aircraft_type": "C172",
+        "tail_number": "N66083",
+        "timestamp": "20261212134826",
+        "altitude": 1128.6089238845143
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09775,
+          33.77312
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 52,
+        "distance_to_boundary_feet": 923.2,
+        "track_id": "82929931",
+        "callsign": "",
+        "aircraft_type": "PC12",
+        "tail_number": "",
+        "timestamp": "20261212141803",
+        "altitude": 951.4435695538057
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09984,
+          33.77522
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 53,
+        "distance_to_boundary_feet": 517.5,
+        "track_id": "82929644",
+        "callsign": "N1399U",
+        "aircraft_type": "C172",
+        "tail_number": "N1399U",
+        "timestamp": "20261212142308",
+        "altitude": 1171.259842519685
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09754,
+          33.77341
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 54,
+        "distance_to_boundary_feet": 645.6,
+        "track_id": "82930027",
+        "callsign": "SWA4023",
+        "aircraft_type": "B737",
+        "tail_number": "N240WN",
+        "timestamp": "20261212142924",
+        "altitude": 1062.992125984252
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09887,
+          33.77426
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 55,
+        "distance_to_boundary_feet": 579.9,
+        "track_id": "82929989",
+        "callsign": "N23581",
+        "aircraft_type": "C172",
+        "tail_number": "N23581",
+        "timestamp": "20261212145238",
+        "altitude": 1151.5748031496062
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09859,
+          33.77412
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 56,
+        "distance_to_boundary_feet": 533.3,
+        "track_id": "82930375",
+        "callsign": "N873SC",
+        "aircraft_type": "SLG2",
+        "tail_number": "N873SC",
+        "timestamp": "20261212151053",
+        "altitude": 1105.6430446194224
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09847,
+          33.77422
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 57,
+        "distance_to_boundary_feet": 1213.0,
+        "track_id": "82930453",
+        "callsign": "SWA1166",
+        "aircraft_type": "B737",
+        "tail_number": "N7732A",
+        "timestamp": "20261212151324",
+        "altitude": 1161.4173228346456
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09548,
+          33.77148
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 58,
+        "distance_to_boundary_feet": 340.8,
+        "track_id": "82930465",
+        "callsign": "N7297G",
+        "aircraft_type": "C150",
+        "tail_number": "N7297G",
+        "timestamp": "20261212152116",
+        "altitude": 1174.540682414698
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0976,
+          33.77403
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 59,
+        "distance_to_boundary_feet": 917.3,
+        "track_id": "82930564",
+        "callsign": "",
+        "aircraft_type": "",
+        "tail_number": "",
+        "timestamp": "20261212152413",
+        "altitude": 1194.2257217847769
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.0962,
+          33.77222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 60,
+        "distance_to_boundary_feet": 532.3,
+        "track_id": "82930688",
+        "callsign": "SWA1133",
+        "aircraft_type": "B737",
+        "tail_number": "N946WN",
+        "timestamp": "20261212153532",
+        "altitude": 1089.238845144357
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09824,
+          33.77385
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 61,
+        "distance_to_boundary_feet": 618.1,
+        "track_id": "82930696",
+        "callsign": "SWA1147",
+        "aircraft_type": "B737",
+        "tail_number": "N931WN",
+        "timestamp": "20261212153948",
+        "altitude": 1059.7112860892387
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09877,
+          33.77424
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 62,
+        "distance_to_boundary_feet": 543.8,
+        "track_id": "82930286",
+        "callsign": "N821FR",
+        "aircraft_type": "SLG2",
+        "tail_number": "N821FR",
+        "timestamp": "20261212154606",
+        "altitude": 1092.51968503937
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09731,
+          33.77326
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 63,
+        "distance_to_boundary_feet": 698.0,
+        "track_id": "82930849",
+        "callsign": "SWA662",
+        "aircraft_type": "B737",
+        "tail_number": "N292WN",
+        "timestamp": "20261212155349",
+        "altitude": 1059.7112860892387
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09909,
+          33.77446
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 64,
+        "distance_to_boundary_feet": 582.2,
+        "track_id": "82930952",
+        "callsign": "N952JA",
+        "aircraft_type": "C172",
+        "tail_number": "N952JA",
+        "timestamp": "20261212155744",
+        "altitude": 1145.01312335958
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09807,
+          33.77349
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 65,
+        "distance_to_boundary_feet": 1285.5,
+        "track_id": "82930952",
+        "callsign": "N952JA",
+        "aircraft_type": "C172",
+        "tail_number": "N952JA",
+        "timestamp": "20261212160744",
+        "altitude": 1197.50656167979
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.08803,
+          33.78363
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 66,
+        "distance_to_boundary_feet": 441.2,
+        "track_id": "82930952",
+        "callsign": "N952JA",
+        "aircraft_type": "C172",
+        "tail_number": "N952JA",
+        "timestamp": "20261212161513",
+        "altitude": 1095.8005249343832
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09764,
+          33.7737
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 67,
+        "distance_to_boundary_feet": 669.9,
+        "track_id": "82930952",
+        "callsign": "N952JA",
+        "aircraft_type": "C172",
+        "tail_number": "N952JA",
+        "timestamp": "20261212162302",
+        "altitude": 1108.9238845144357
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09899,
+          33.77442
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "count": 68,
+        "distance_to_boundary_feet": 575.1,
+        "track_id": "82931167",
+        "callsign": "SWA3771",
+        "aircraft_type": "B738",
+        "tail_number": "N8639B",
+        "timestamp": "20261212162750",
+        "altitude": 1079.3963254593175
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.09851,
+          33.774
+        ]
+      }
+    }
+  ]
+}

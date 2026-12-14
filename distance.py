@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 DATA_DIR = Path(__file__).with_name("data")
 WEBTRAK_BASE_URL = "https://webtrak-us02.emsbk.com/WebTrak/lgb3/data"
-WEBTRAK_START_TIME = "2026-12-11 07:00:00"
+WEBTRAK_START_TIME = "2026-12-12 07:00:00"
 DOWNLOAD_WORKERS = 8
 MAX_DISTANCE_FEET = 1300
 MAX_ALTITUDE_FEET = 1200
@@ -337,8 +337,8 @@ def main(fetch_data=False):
         previous_time = timestamp
 
     print(f"Aircraft passes for {target_date}\n")
-    headers = ["#", "Time", "Altitude (ft)", "Boundary dist. (ft)", "Departure Airport",
-               "Destination Airport", "Flight status", "Callsign", "Aircraft", "Tail number"]
+    headers = ["#", "Time", "Altitude (ft)", "Boundary dist. (ft)", "Departure",
+               "Destination", "Flight Status", "Callsign", "Aircraft", "Tail Number"]
     rows = []
     features = []
     status_labels = {"A": "Arriving", "D": "Departing", "O": "Overflight"}
