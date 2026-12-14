@@ -1,19 +1,42 @@
 import csv
 import httpx
+import io
 import json
+import re
 import sys
-from concurrent.futures import ThreadPoolExecutor
+import time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from math import cos, hypot, radians
 from pathlib import Path
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
+import zipfile
 
 
 DATA_DIR = Path(__file__).with_name("data")
 WEBTRAK_BASE_URL = "https://webtrak-us02.emsbk.com/WebTrak/lgb3/data"
-WEBTRAK_START_TIME = "2026-12-12 07:00:00"
-DOWNLOAD_WORKERS = 8
+WEBTRAK_START_TIME = "2026-12-13 07:00:00"
+DOWNLOAD_WORKERS = 32
+DOWNLOAD_RETRIES = 4
+RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+FAA_DIR = DATA_DIR / "faa"
+# US aircraft registry (owner of each N-number), rebuilt by the FAA every few days.
+FAA_REGISTRY_URL = "https://registry.faa.gov/database/ReleasableAircraft.zip"
+FAA_REGISTRY_FILE = FAA_DIR / "ReleasableAircraft.zip"
+# Size and wake turbulence category of each ICAO aircraft type.
+FAA_CHARACTERISTICS_URL = (
+    "https://www.faa.gov/airports/engineering/aircraft_char_database/aircraft_data"
+)
+FAA_CHARACTERISTICS_FILE = FAA_DIR / "aircraft_characteristics.xlsx"
+FAA_MAX_AGE_DAYS = 7
+GOVERNMENT_REGISTRANT = "5"  # MASTER.txt TYPE REGISTRANT
+# Individual (1) and co-owned (4) registrants are people; their names are not shown.
+PERSONAL_REGISTRANTS = {"1", "4"}
+# Leased aircraft are registered to an owner trust ("BANK OF UTAH TRUSTEE"), not the operator.
+TRUSTEE_SUFFIX = "TRUSTEE"
+LIGHT_WEIGHT_CLASS = "CLASS 1"  # ACFTREF.txt AC-WEIGHT: up to 12,499 lb
 MAX_DISTANCE_FEET = 1300
 MAX_ALTITUDE_FEET = 1200
 METERS_PER_FOOT = 0.3048
@@ -161,6 +184,201 @@ def point_to_polygon_distance(point, polygon):
     )
 
 
+AIRLINE_CALLSIGN_PATTERN = re.compile(r"([A-Z]{3})\d")
+# WebTrak aircraft categories flown by airlines: large jet, regional jet and turboprop.
+# Business jets (B), pistons (P) and helicopters (H) under an airline-style callsign are
+# charter, fractional or other non-airline operators.
+AIRLINE_CATEGORIES = {"J", "R", "T"}
+BUSINESS_JET_CATEGORY = "B"
+N_NUMBER_PATTERN = re.compile(r"N\d[0-9A-Z]*")
+
+
+def airline_code(callsign):
+    """Return the 3-letter ICAO airline code of a callsign such as SWA1234, else ""."""
+    match = AIRLINE_CALLSIGN_PATTERN.match(callsign)
+    return match.group(1) if match else ""
+
+
+def operator_type(callsign, tail_number, category, registration=None):
+    """Classify a flight as "Military", "Government", "Airline", "Private" or "Other".
+
+    Military aircraft carry a numeric serial (e.g. 165857) instead of a registration.
+    Government aircraft are registered to a government owner in the FAA registry.
+    Airlines fly a 3-letter ICAO callsign in an airliner category (jet, regional jet or
+    turboprop). Private aircraft have any other FAA registration, fly under their own
+    registration, or are business jets (charter and fractional operators). Anything the
+    data doesn't identify is "Other".
+    """
+    if tail_number.isdigit():
+        return "Military"
+    if registration and registration["registrant"] == GOVERNMENT_REGISTRANT:
+        return "Government"
+    if airline_code(callsign) and category in AIRLINE_CATEGORIES:
+        return "Airline"
+    flies_under_registration = callsign == tail_number or N_NUMBER_PATTERN.fullmatch(callsign)
+    if registration or (callsign and flies_under_registration) \
+            or category == BUSINESS_JET_CATEGORY:
+        return "Private"
+    return "Other"
+
+
+def aircraft_size(aircraft_type, wake_categories, registration=None):
+    """ICAO wake turbulence category (Light, Medium, Heavy, Super) of an aircraft type.
+
+    Types missing from the FAA characteristics database (mostly helicopters and
+    light aircraft) fall back to the registry weight class: under 12,500 lb is Light.
+    """
+    if aircraft_type in wake_categories:
+        return wake_categories[aircraft_type]
+    if registration and registration["weight_class"] == LIGHT_WEIGHT_CLASS:
+        return "Light"
+    return ""
+
+
+def operator_owner_name(registration):
+    """Registered owner's name, unless it is a person or a lessor's owner trust."""
+    if (
+        not registration
+        or registration["registrant"] in PERSONAL_REGISTRANTS
+        or registration["name"].endswith(TRUSTEE_SUFFIX)
+    ):
+        return ""
+    return registration["name"]
+
+
+def fleet_operator_names(fleet_tails, registrations):
+    """Name the operator behind each 3-letter callsign code (e.g. SWA, EJA).
+
+    Single aircraft are often leased and registered to a bank or leasing trust, so use
+    the owner name shared by most of the tail numbers flown under the code: e.g.
+    SOUTHWEST AIRLINES CO for SWA. Codes with no US-registered aircraft get no name.
+    """
+    names = {}
+    for code, tails in fleet_tails.items():
+        owners = Counter(filter(None, (operator_owner_name(registrations.get(tail)) for tail in tails)))
+        if owners:
+            names[code] = owners.most_common(1)[0][0]
+    return names
+
+
+def operator_name(callsign, registration, fleet_names):
+    """Airline or operator name: the callsign's fleet operator, else the registered owner."""
+    return fleet_names.get(airline_code(callsign)) or operator_owner_name(registration)
+
+
+def collect_fleet_tails(rows, fleet_tails):
+    """Pass rows through, recording which N-numbers fly under each 3-letter callsign code."""
+    for row in rows:
+        code = airline_code(row["callsign"])
+        if code and N_NUMBER_PATTERN.fullmatch(row["tail_number"]):
+            fleet_tails[code].add(row["tail_number"])
+        yield row
+
+
+def download_faa_file(client, url, path, max_age_days=FAA_MAX_AGE_DAYS):
+    """Refresh a cached FAA file when it is missing or stale; keep the cache on failure."""
+    if path.is_file() and time.time() - path.stat().st_mtime < max_age_days * 86400:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_file = path.with_suffix(".part")
+    try:
+        for attempt in range(DOWNLOAD_RETRIES + 1):
+            try:
+                with client.stream("GET", url, follow_redirects=True) as response:
+                    response.raise_for_status()
+                    with temp_file.open("wb") as output:
+                        for chunk in response.iter_bytes():
+                            output.write(chunk)
+                break
+            except httpx.HTTPError:
+                if attempt == DOWNLOAD_RETRIES:
+                    raise
+                time.sleep(0.5 * 2**attempt)
+        temp_file.replace(path)
+    except httpx.HTTPError as exc:
+        temp_file.unlink(missing_ok=True)
+        cached = "using cached copy" if path.is_file() else "continuing without it"
+        print(f"Could not download {url} ({exc}); {cached}.", file=sys.stderr)
+
+
+def fetch_faa_data():
+    # The FAA site rejects some non-browser clients, so send a generic browser User-Agent.
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; aircraft-passes)"}
+    with httpx.Client(timeout=120.0, headers=headers) as client:
+        download_faa_file(client, FAA_REGISTRY_URL, FAA_REGISTRY_FILE)
+        download_faa_file(client, FAA_CHARACTERISTICS_URL, FAA_CHARACTERISTICS_FILE)
+
+
+def load_wake_categories(path=FAA_CHARACTERISTICS_FILE):
+    """Map ICAO type code (e.g. B738) to ICAO wake category from the FAA .xlsx file."""
+    if not path.is_file():
+        return {}
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(path) as workbook:
+        strings = [
+            "".join(item.itertext())
+            for item in ET.fromstring(workbook.read("xl/sharedStrings.xml")).findall("m:si", ns)
+        ]
+        sheet = ET.fromstring(workbook.read("xl/worksheets/sheet1.xml"))
+
+    def cell_value(cell):
+        value = cell.find("m:v", ns)
+        if value is None:
+            return ""
+        return strings[int(value.text)] if cell.get("t") == "s" else value.text
+
+    rows = [
+        {re.sub(r"\d", "", cell.get("r")): cell_value(cell) for cell in row}
+        for row in sheet.find("m:sheetData", ns)
+    ]
+    columns = {name: column for column, name in rows[0].items()}
+    code_column, wake_column = columns["ICAO_Code"], columns["ICAO_WTC"]
+    return {
+        row[code_column].strip(): row[wake_column].strip()
+        for row in rows[1:]
+        if row.get(code_column, "").strip() and row.get(wake_column, "").strip()
+    }
+
+
+def load_registrations(tail_numbers, path=FAA_REGISTRY_FILE):
+    """Look up US tail numbers (e.g. N124DU) in the FAA registry.
+
+    Returns {tail_number: {"registrant", "name", "fractional", "weight_class"}} for
+    those found.
+    """
+    wanted = {tail[1:] for tail in tail_numbers if N_NUMBER_PATTERN.fullmatch(tail)}
+    if not wanted or not path.is_file():
+        return {}
+
+    def records(archive, name):
+        with archive.open(name) as raw:
+            reader = csv.reader(io.TextIOWrapper(raw, encoding="utf-8-sig"))
+            header = [column.strip() for column in next(reader)]
+            for row in reader:
+                yield dict(zip(header, (value.strip() for value in row)))
+
+    registrations = {}
+    with zipfile.ZipFile(path) as archive:
+        for record in records(archive, "MASTER.txt"):
+            if record["N-NUMBER"] in wanted:
+                registrations[f"N{record['N-NUMBER']}"] = {
+                    "registrant": record["TYPE REGISTRANT"],
+                    "name": record["NAME"],
+                    "fractional": record["FRACT OWNER"] == "Y",
+                    "model_code": record["MFR MDL CODE"],
+                    "weight_class": "",
+                }
+        model_codes = {registration["model_code"] for registration in registrations.values()}
+        weight_classes = {
+            record["CODE"]: record["AC-WEIGHT"]
+            for record in records(archive, "ACFTREF.txt")
+            if record["CODE"] in model_codes
+        }
+    for registration in registrations.values():
+        registration["weight_class"] = weight_classes.get(registration.pop("model_code"), "")
+    return registrations
+
+
 def radar_rows(root):
     for row_number, row in enumerate(csv.reader(root.text.splitlines()), start=1):
         if len(row) < 11 or row[0] != "radar":
@@ -208,45 +426,75 @@ def handle_window_from_xml(xml_text):
     raise ValueError(f"Invalid handle response: {preview}")
 
 
-def xml_date(xml_text, attribute_name):
-    root = ET.fromstring(xml_text)
-    value = root.attrib.get(attribute_name)
-    if not value:
-        return None
+ROOT_TIME_PATTERN = re.compile(rb'\b(startTime|endTime)="(\d{4}-\d{2}-\d{2})')
 
-    return datetime.strptime(value[:10], "%Y-%m-%d").date()
+
+def mobile_date(content):
+    # Only the root element's attributes matter, so avoid parsing the whole file.
+    header = content[: content.find(b">") + 1]
+    dates = dict(ROOT_TIME_PATTERN.findall(header))
+    value = dates.get(b"startTime") or dates.get(b"endTime")
+    return datetime.strptime(value.decode(), "%Y-%m-%d").date() if value else None
+
+
+def get_with_retries(client, url):
+    for attempt in range(DOWNLOAD_RETRIES + 1):
+        try:
+            response = client.get(url)
+            if response.status_code not in RETRY_STATUS_CODES:
+                response.raise_for_status()
+                return response
+            error = httpx.HTTPStatusError(
+                f"HTTP {response.status_code} for {url}", request=response.request, response=response
+            )
+        except httpx.TransportError as exc:
+            error = exc
+        if attempt == DOWNLOAD_RETRIES:
+            raise error
+        time.sleep(0.5 * 2**attempt)
 
 
 def handle_window_for_time(client, value):
     handle_url = f"{WEBTRAK_BASE_URL}/handle/{quote(str(value), safe=':')}"
-    handle_response = client.get(handle_url)
-    handle_response.raise_for_status()
-    return handle_window_from_xml(handle_response.text)
+    return handle_window_from_xml(get_with_retries(client, handle_url).text)
+
+
+def skip_marker(output_file):
+    return output_file.with_suffix(".skip")
 
 
 def fetch_mobile_for_date(client, output_file, target_date):
-    mobile_url = f"{WEBTRAK_BASE_URL}/{output_file.name}"
-    mobile_response = client.get(mobile_url)
-    mobile_response.raise_for_status()
-    mobile_text = mobile_response.text
-    mobile_date = xml_date(mobile_text, "startTime") or xml_date(mobile_text, "endTime")
-    if mobile_date == target_date:
-        output_file.write_bytes(mobile_response.content)
+    content = get_with_retries(client, f"{WEBTRAK_BASE_URL}/{output_file.name}").content
+    if mobile_date(content) == target_date:
+        # Write then rename so an interrupted run never leaves a truncated file in the cache.
+        temp_file = output_file.with_suffix(".part")
+        temp_file.write_bytes(content)
+        temp_file.replace(output_file)
+        return True
+
+    # Remember handles that belong to another day so later runs don't download them again.
+    skip_marker(output_file).touch()
+    return False
 
 
 def fetch_webtrak_mobile_data(start_time=WEBTRAK_START_TIME, data_dir=DATA_DIR):
     target_date = date_from_start_time(start_time)
     output_dir = data_dir_for_date(target_date, data_dir)
-    downloads = []
+    downloads = {}
     seen_times = set()
     files = {}
+    limits = httpx.Limits(
+        max_connections=DOWNLOAD_WORKERS + 1, max_keepalive_connections=DOWNLOAD_WORKERS + 1
+    )
 
-    with httpx.Client(timeout=30.0) as client, ThreadPoolExecutor(
+    with httpx.Client(timeout=30.0, limits=limits) as client, ThreadPoolExecutor(
         max_workers=DOWNLOAD_WORKERS
     ) as pool:
         current_time = start_time
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        # Handle windows are walked one after another, while the file downloads for each
+        # window are already running in the pool.
         while current_time and current_time not in seen_times:
             seen_times.add(current_time)
             window = handle_window_for_time(client, current_time)
@@ -269,13 +517,24 @@ def fetch_webtrak_mobile_data(start_time=WEBTRAK_START_TIME, data_dir=DATA_DIR):
 
                 path = output_dir / f"{handle}.mobile"
                 files[handle] = path
-                if not path.is_file():
-                    downloads.append(pool.submit(fetch_mobile_for_date, client, path, target_date))
+                if not path.is_file() and not skip_marker(path).is_file():
+                    future = pool.submit(fetch_mobile_for_date, client, path, target_date)
+                    downloads[future] = handle
 
             current_time = window_end_time
 
-        for download in downloads:
-            download.result()
+        failures = []
+        for done, future in enumerate(as_completed(downloads), start=1):
+            try:
+                future.result()
+            except httpx.HTTPError as exc:
+                failures.append((downloads[future], exc))
+            if done % 100 == 0 or done == len(downloads):
+                print(f"Downloaded {done}/{len(downloads)} files", file=sys.stderr)
+
+    if failures:
+        print(f"{len(failures)} downloads failed and will be retried on the next run; "
+              f"first error: handle {failures[0][0]}: {failures[0][1]}", file=sys.stderr)
     return [path for path in files.values() if path.is_file()]
 
 
@@ -305,6 +564,7 @@ def main(fetch_data=False):
     target_date = date_from_start_time(WEBTRAK_START_TIME)
     if fetch_data:
         fetch_webtrak_mobile_data()
+        fetch_faa_data()
 
     day_dir = data_dir_for_date(target_date)
     files = sorted(day_dir.glob("*.mobile"))
@@ -312,11 +572,12 @@ def main(fetch_data=False):
         raise FileNotFoundError(f"No data files found in {day_dir}")
 
     matches = []
+    fleet_tails = defaultdict(set)
     for path in files:
         root = ET.parse(path).getroot()
         file_time = root.get("startTime") or root.get("endTime", "")
         if file_time[:10] == target_date.isoformat():
-            matches.extend(matching_rows(radar_rows(root)))
+            matches.extend(matching_rows(collect_fleet_tails(radar_rows(root), fleet_tails)))
 
     passes = []
     previous_track = previous_time = None
@@ -336,9 +597,27 @@ def main(fetch_data=False):
         previous_track = row["track_id"]
         previous_time = timestamp
 
+    fleet_tails = {
+        code: tails for code, tails in fleet_tails.items()
+        if code in {airline_code(row["callsign"]) for row, _ in passes}
+    }
+    registrations = load_registrations(
+        {row["tail_number"] for row, _ in passes}.union(*fleet_tails.values())
+    )
+    fleet_names = fleet_operator_names(fleet_tails, registrations)
+    wake_categories = load_wake_categories()
+    for row, _ in passes:
+        registration = registrations.get(row["tail_number"])
+        row["operator_type"] = operator_type(
+            row["callsign"], row["tail_number"], row["category"], registration
+        )
+        row["operator_name"] = operator_name(row["callsign"], registration, fleet_names)
+        row["size"] = aircraft_size(row["aircraft_type"], wake_categories, registration)
+
     print(f"Aircraft passes for {target_date}\n")
     headers = ["#", "Time", "Altitude (ft)", "Boundary dist. (ft)", "Departure",
-               "Destination", "Flight Status", "Callsign", "Aircraft", "Tail Number"]
+               "Destination", "Flight Status", "Callsign", "Operator", "Operator Type", "Aircraft",
+               "Size", "Tail Number"]
     rows = []
     features = []
     status_labels = {"A": "Arriving", "D": "Departing", "O": "Overflight"}
@@ -353,7 +632,9 @@ def main(fetch_data=False):
         rows.append([str(count), time, f"{altitude:,.0f}", f"{distance_feet:,.1f}",
                      row["departure"] or "—", row["destination"] or "—",
                      status_labels.get(status, status or "Unknown"),
-                     row["callsign"], row["aircraft_type"], row["tail_number"]])
+                     row["callsign"], row["operator_name"] or "—",
+                     row["operator_type"],
+                     row["aircraft_type"], row["size"] or "—", row["tail_number"]])
         features.append(
             {
                 "type": "Feature",
