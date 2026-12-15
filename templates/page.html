@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${script_hash}'">
+  <title>${title}</title>
+  <style>
+${styles}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>${title}</h1>
+      <p class="muted">Within ${max_distance} ft of the <a class="boundary-link" href="#map">boundary</a>, at or below about ${max_altitude} ft</p>
+      ${coverage}
+    </header>
+    ${content}
+    <footer>
+      One flight can make several passes. Share is the share of the passes shown, including
+      unidentified ones. Operator is the airline where known, otherwise the registered owner, which
+      may be a lessor. Individual owners and leasing trusts are not named.
+    </footer>
+  </main>
+  <script>${script}</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+"""Build a day's dashboard: a single HTML file with no external assets.
+
+Markup, styles and the map's script live in templates/. This module only decides which
+values go into which template.
+"""
+
+from base64 import b64encode
+from datetime import datetime, timedelta
+from functools import cache
+from hashlib import sha256
+from html import escape
+from pathlib import Path
+from string import Template
+
+import basemap
+
+TEMPLATE_DIR = Path(__file__).with_name("templates")
+PRIMARY_BREAKDOWNS = ("Operator", "Aircraft")  # shown larger, above the others
+VISIBLE_ROWS = 10
+TICK_STEPS = (1, 2, 5, 10, 20, 50, 100)
+MAX_TICKS = 5
+UNKNOWN = "—"
+MAP_FIELDS = ("Time", "Callsign", "Operator", "Operator Type", "Aircraft", "Tail Number",
+              "Altitude (ft)", "Boundary dist. (ft)", "Departure", "Destination", "Flight Status")
+
+
+class Html(str):
+    """Markup that is already safe to insert. Every other value gets escaped."""
+
+
+@cache
+def read_template(name):
+    return (TEMPLATE_DIR / name).read_text(encoding="utf-8").rstrip()
+
+
+def render(template_name, /, **values):
+    """Fill in a template, escaping values. A missing value raises KeyError."""
+    safe_values = {
+        key: value if isinstance(value, Html) else escape(str(value))
+        for key, value in values.items()
+    }
+    return Html(Template(read_template(template_name)).substitute(safe_values))
+
+
+def join_html(parts):
+    return Html("\n".join(parts))
+
+
+def format_time(value, time_format="%I:%M %p"):
+    return value.strftime(time_format).lstrip("0")
+
+
+def find_coverage_problems(times):
+    """Messages for a partial day and for gaps between sorted (start, end) times.
+
+    Each data file ends one second before the next one starts.
+    """
+    problems = []
+    last = times[-1][1]
+    if (last.hour, last.minute) != (23, 59):
+        problems.append(f"Partial day: data ends at {format_time(last)}.")
+
+    one_second = timedelta(seconds=1)
+    for (_, end), (start, _) in zip(times, times[1:]):
+        if start - end > one_second:
+            gap_start = format_time(end + one_second, "%I:%M:%S %p")
+            gap_end = format_time(start, "%I:%M:%S %p")
+            problems.append(f"No data from {gap_start} to {gap_end}; passes then are not counted.")
+    return problems
+
+
+def render_coverage(windows):
+    """windows are (startTime, endTime) strings from the data files."""
+    if not windows:
+        return render("coverage/warning.html", message="Data coverage is unknown.")
+
+    times = sorted(tuple(map(datetime.fromisoformat, window)) for window in windows)
+    parts = [render("coverage/range.html",
+                    first=format_time(times[0][0]), last=format_time(times[-1][1]))]
+    if problems := find_coverage_problems(times):
+        parts.append(render("coverage/warning.html", message=" ".join(problems)))
+    return join_html(parts)
+
+
+def render_top_operator(operators):
+    known = [row for row in operators if row[0] != UNKNOWN]
+    if not known:
+        return Html()
+
+    name, passes, share, _ = known[0]
+    tied = sum(other_passes == passes for _, other_passes, _, _ in known) - 1
+    tie_note = f" (tied with {tied} more)" if tied else ""
+    return render("summary/top-operator.html",
+                  name=name, tie_note=tie_note, passes=passes, share=share)
+
+
+def render_summary(summary, operators):
+    (label, value), *other_stats = summary
+    return render(
+        "summary/section.html",
+        label=label,
+        value=value,
+        top_operator=render_top_operator(operators),
+        stats=join_html(
+            render("summary/stat.html", label=stat_label, value=stat_value)
+            for stat_label, stat_value in other_stats
+        ),
+    )
+
+
+def render_breakdown_row(position, row, largest):
+    value, passes, share, flights = row
+    if value == UNKNOWN:
+        label, state = "Not identified", "is-unknown"
+    elif position >= VISIBLE_ROWS:
+        label, state = value, "is-collapsed"
+    else:
+        label, state = value, ""
+
+    return render("breakdown/row.html", label=label, state=state, passes=passes, share=share,
+                  flights=flights, size=f"{int(passes) / largest:.2%}")
+
+
+def render_breakdown(name, rows, view):
+    largest = max(int(passes) for _, passes, _, _ in rows)
+    known_count = sum(value != UNKNOWN for value, *_ in rows)
+
+    toggle = Html()
+    if known_count > VISIBLE_ROWS:
+        # Both views are in the page, so the view is part of the id to keep it unique.
+        toggle_id = f"{view}-{name.lower().replace(' ', '-')}-rows"
+        toggle = render("breakdown/toggle.html", id=toggle_id,
+                        total=known_count, limit=VISIBLE_ROWS)
+
+    return render(
+        "breakdown/card.html",
+        name=name,
+        toggle=toggle,
+        rows=join_html(
+            render_breakdown_row(position, row, largest) for position, row in enumerate(rows)
+        ),
+    )
+
+
+def axis_scale(peak):
+    """Return (step, top) for round-numbered ticks that reach at least the peak."""
+    step = next((step for step in TICK_STEPS if peak <= step * MAX_TICKS), peak)
+    return step, -(-peak // step) * step
+
+
+def render_hour_column(hour, passes, peak, top):
+    state = "is-empty" if passes == 0 else "is-peak" if passes == peak else ""
+    return render("hours/column.html", hour=hour, passes=passes, state=state,
+                  short_hour=hour.replace(" AM", "a").replace(" PM", "p"),
+                  size=f"{passes / top:.2%}")
+
+
+def render_hours(hours):
+    peak = max(int(passes) for _, passes in hours)
+    step, top = axis_scale(peak)
+    return render(
+        "hours/card.html",
+        ticks=join_html(
+            render("hours/tick.html", value=tick, size=f"{tick / top:.2%}")
+            for tick in range(step, top + 1, step)
+        ),
+        columns=join_html(
+            render_hour_column(hour, int(passes), peak, top) for hour, passes in hours
+        ),
+        rows=join_html(render("hours/row.html", hour=hour, passes=passes) for hour, passes in hours),
+    )
+
+
+def render_report(metrics, view):
+    """Everything below the map: the hourly chart and the breakdowns."""
+    groups = metrics["groups"]
+    primary = [name for name in PRIMARY_BREAKDOWNS if name in groups]
+    secondary = [name for name in groups if name not in PRIMARY_BREAKDOWNS]
+    return render(
+        "report.html",
+        hours=render_hours(metrics["hours"]),
+        primary_breakdowns=join_html(
+            render_breakdown(name, groups[name], view) for name in primary
+        ),
+        secondary_breakdowns=join_html(
+            render_breakdown(name, groups[name], view) for name in secondary
+        ),
+    )
+
+
+def render_map_point(point, frame):
+    """The dot, picker option and details panel of one pass."""
+    fields = point["fields"]
+    number = fields["#"]
+    kind = "is-airline" if fields["Operator Type"] == "Airline" else "is-other"
+    name = fields["Callsign"] or fields["Tail Number"] or "No callsign"
+    title = f"{fields['Time']}, {name}"
+    x, y = frame.position(point["lon"], point["lat"])
+
+    dot = render("map/point.html", number=number, kind=kind, title=title,
+                 x=f"{x:.1f}", y=f"{y:.1f}")
+    option = render("map/option.html", number=number, kind=kind, title=title)
+    details = render(
+        "map/pass-details.html",
+        number=number,
+        fields=join_html(
+            render("map/pass-field.html", label=label, value=fields[label] or UNKNOWN)
+            for label in MAP_FIELDS
+        ),
+    )
+    return dot, option, details
+
+
+def render_map(day_map, max_distance, max_altitude):
+    if not day_map:
+        return Html()
+
+    frame, boundary, tiles = day_map["frame"], day_map["boundary"], day_map["tiles"]
+    rendered = [render_map_point(point, frame) for point in day_map["points"]]
+    dots, options, details = zip(*rendered) if rendered else ((), (), ())
+    corners = boundary[:-1] if boundary[0] == boundary[-1] else boundary
+
+    return render(
+        "map/card.html",
+        width=f"{frame.width:.1f}",
+        height=f"{frame.height:.1f}",
+        boundary=" ".join("{:.1f},{:.1f}".format(*frame.position(*corner)) for corner in corners),
+        # A stroke is centered on the outline, so twice the limit reaches the limit outside it.
+        limit_width=f"{2 * frame.limit:.1f}",
+        limit_outer=f"{2 * frame.limit + 2:.1f}",
+        limit_inner=f"{2 * frame.limit - 2:.1f}",
+        tiles=join_html(
+            # Half a pixel of overlap hides the seams between scaled tiles.
+            render("map/tile.html", x=f"{tile['x']:.1f}", y=f"{tile['y']:.1f}",
+                   size=basemap.TILE_SIZE + 0.5, source=tile["source"])
+            for tile in tiles
+        ),
+        missing_tiles=(Html() if len(tiles) == len(frame.tiles())
+                       else render("map/missing-tiles.html")),
+        attribution=basemap.ATTRIBUTION,
+        max_distance=f"{max_distance:,}",
+        max_altitude=f"{max_altitude:,}",
+        points=join_html(dots),
+        options=join_html(options),
+        details=join_html(details),
+        coordinates=join_html(
+            render("map/coordinate.html", latitude=f"{lat:.7f}", longitude=f"{lon:.7f}")
+            for lon, lat in corners
+        ),
+    )
+
+
+def render_views(metrics, airline_metrics, map_card):
+    """Both views, with a switch between them. The airline-only one shows on page load.
+
+    The single map sits between each view's summary and the rest of its report.
+    """
+    total = metrics["pass_count"]
+    if airline_metrics:
+        airline_count = airline_metrics["pass_count"]
+        airline_summary = render_summary(
+            airline_metrics["summary"], airline_metrics["groups"].get("Operator", [])
+        )
+        airline_report = render_report(airline_metrics, "airline")
+    else:
+        airline_count = 0
+        airline_summary = render("views/no-airline-passes.html")
+        airline_report = Html()
+    return render(
+        "views/switcher.html",
+        total=total,
+        airline_count=airline_count,
+        other_count=total - airline_count,
+        map=map_card,
+        airline_summary=airline_summary,
+        airline_report=airline_report,
+        all_summary=render_summary(metrics["summary"], metrics["groups"].get("Operator", [])),
+        all_report=render_report(metrics, "all"),
+    )
+
+
+def render_dashboard(target_date, metrics, airline_metrics, windows, max_distance, max_altitude,
+                     day_map=None):
+    """Return the dashboard page.
+
+    metrics is None when the day had no passes, airline_metrics when it had no airline passes.
+    """
+    map_card = render_map(day_map, max_distance, max_altitude)
+    script = read_template("map/map.js") if map_card else ""
+    # The page's security policy allows this exact script and no other.
+    script_hash = b64encode(sha256(script.encode()).digest()).decode()
+    if metrics:
+        content = render_views(metrics, airline_metrics, map_card)
+    else:
+        content = join_html([render("no-passes.html"), map_card])
+
+    return render(
+        "page.html",
+        title=f"Aircraft passes, {target_date:%a %b} {target_date.day}, {target_date.year}",
+        styles=join_html(read_template(name) for name in ("dashboard.css", "map/map.css")),
+        script=Html(script),
+        script_hash=script_hash,
+        max_distance=f"{max_distance:,}",
+        max_altitude=f"{max_altitude:,}",
+        coverage=render_coverage(windows),
+        content=content,
+    )

@@ -1,19 +1,25 @@
 import io
 import json
+import re
 import unittest
-from contextlib import redirect_stdout
-from datetime import datetime
+from base64 import b64encode
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, datetime
+from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import basemap
+import dashboard
 import distance
 
 
 def run_main_for_date(date):
     """Run main() against data/<date> without writing any files.
 
-    Returns (table rows including header, geojson); the geojson main() would have
-    written is captured in memory instead.
+    Returns (passes table rows including header, geojson, dashboard html); the files main()
+    would have written are captured in memory instead.
     """
     output = io.StringIO()
     written = {}
@@ -25,14 +31,18 @@ def run_main_for_date(date):
         patch.object(distance, "WEBTRAK_START_TIME", f"{date} 07:00:00"),
         patch.object(Path, "write_text", autospec=True, side_effect=capture_write),
         redirect_stdout(output),
+        redirect_stderr(io.StringIO()),
     ):
         distance.main(fetch_data=False)
 
+    # Blank lines separate the title, the passes table and the metrics that follow it.
+    passes_table = output.getvalue().split("\n\n")[1]
     table = [
         [cell.strip() for cell in line.strip("|").split("|")]
-        for line in output.getvalue().splitlines() if line.startswith("|")
+        for line in passes_table.splitlines()
     ]
-    return table, json.loads(written[f"matches-{date}.geojson"])
+    geojson = json.loads(written[f"matches-{date}.geojson"])
+    return table, geojson, written[f"dashboard-{date}.html"]
 
 
 class DistanceTests(unittest.TestCase):
@@ -107,6 +117,134 @@ class DistanceTests(unittest.TestCase):
         self.assertEqual(distance.operator_name("N9690K", registrations["N9690K"], fleet_names), "")
         self.assertEqual(distance.operator_name("ACA550", None, fleet_names), "")
 
+    def test_count_by(self):
+        values = ["—", "—", "—", "C", "B", "A", "A", "B", "A", "—"]
+        track_ids = ["1", "2", "3", "4", "5", "6", "6", "7", "8", "9"]
+        self.assertEqual(distance.count_by(values, track_ids), [
+            ["A", "3", "30.0%", "2"],
+            ["B", "2", "20.0%", "2"],
+            ["C", "1", "10.0%", "1"],
+            ["—", "4", "40.0%", "4"],
+        ])
+
+    def test_count_by_hour(self):
+        timestamps = ["20261214130500", "20261214105900", "20261214130000", "20261214120000"]
+        self.assertEqual(distance.count_by_hour(timestamps),
+                         [["10 AM", "1"], ["11 AM", "0"], ["12 PM", "1"], ["1 PM", "2"]])
+
+    def test_print_metrics_without_passes(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            distance.print_metrics(distance.build_metrics([], [], []))
+        self.assertEqual(output.getvalue(), "")
+
+    def test_dashboard_escapes_names_and_collapses_long_lists(self):
+        operators = [["<script>x</script> & CO", "5", "29.4%", "5"]]
+        operators += [[f"OP {number}", "1", "5.9%", "1"] for number in range(11)]
+        operators += [["—", "1", "5.9%", "1"]]
+        metrics = {"pass_count": 17, "summary": [["Passes", "17"]],
+                   "groups": {"Operator": operators}, "hours": [["7 AM", "17"]]}
+        page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
+        self.assertNotIn("<script>x", page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt; &amp; CO", page)
+        self.assertEqual(page.count('<tr class="is-collapsed">'), 2)
+        self.assertRegex(page, r'<tr class="is-unknown">\s*<th scope="row">\s*Not identified')
+
+    def test_dashboard_without_passes(self):
+        page = dashboard.render_dashboard(date(2026, 12, 14), None, None, [], 1300, 1200)
+        self.assertIn("No passes found.", page)
+        self.assertNotIn('id="show-other-operators"', page)
+
+    def test_dashboard_defaults_to_airlines(self):
+        def metrics(operator):
+            return {"pass_count": 1, "summary": [["Passes", "1"]], "hours": [["7 AM", "1"]],
+                    "groups": {"Operator": [[operator, "1", "100.0%", "1"]]}}
+
+        page = dashboard.render_dashboard(
+            date(2026, 12, 14), metrics("EVERYONE"), metrics("AIRLINE"), [], 1300, 1200
+        )
+        toggle = re.search(r'<input[^>]*id="show-other-operators"[^>]*>', page).group()
+        self.assertNotIn("checked", toggle)
+        self.assertIn('autocomplete="off"', toggle)
+        # Each view has two parts, with the map between them.
+        parts = re.split(r'<div class="view (airline|all)-view">', page)[1:]
+        self.assertEqual(parts[::2], ["airline", "all", "airline", "all"])
+        for view, content in zip(parts[::2], parts[1::2]):
+            shown, hidden = ("AIRLINE", "EVERYONE") if view == "airline" else ("EVERYONE", "AIRLINE")
+            self.assertIn(shown, content)
+            self.assertNotIn(hidden, content)
+
+    def test_dashboard_without_airline_passes(self):
+        metrics = {"pass_count": 2, "summary": [["Passes", "2"]], "hours": [["7 AM", "2"]],
+                   "groups": {}}
+        page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
+        self.assertIn("No airline passes found.", page)
+        self.assertIn("Show other operators (2)", page)
+
+    def test_build_airline_metrics(self):
+        headers = ["Operator", "Operator Type", "Aircraft", "Size", "Flight Status"]
+        rows, passes = [], []
+        for hour, kind in (("08", "Private"), ("10", "Airline"), ("12", "Government")):
+            rows.append([kind.upper(), kind, "B738", "Medium", "Arriving"])
+            passes.append(({"track_id": hour, "altitude": 1000.0,
+                            "timestamp": f"20261214{hour}0000"}, 500.0))
+        metrics = distance.build_airline_metrics(headers, rows, passes)
+        self.assertEqual(metrics["pass_count"], 1)
+        self.assertEqual(metrics["groups"]["Operator"], [["AIRLINE", "1", "100.0%", "1"]])
+        self.assertEqual(metrics["hours"], [["8 AM", "0"], ["9 AM", "0"], ["10 AM", "1"],
+                                            ["11 AM", "0"], ["12 PM", "0"]])
+        self.assertIsNone(distance.build_airline_metrics(headers, rows[:1], passes[:1]))
+
+    def test_dashboard_coverage(self):
+        morning = ("2026-12-14 07:00:00", "2026-12-14 07:00:29")
+        following = ("2026-12-14 07:00:30", "2026-12-14 23:59:59")
+        after_gap = ("2026-12-14 07:01:30", "2026-12-14 23:59:59")
+        self.assertNotIn("notice", dashboard.render_coverage([following, morning]))
+        self.assertIn("Partial day: data ends at 7:00 AM", dashboard.render_coverage([morning]))
+        self.assertIn("No data from 7:00:30 AM to 7:01:30 AM",
+                      dashboard.render_coverage([morning, after_gap]))
+
+    def test_map_limit_matches_boundary_distance(self):
+        frame = basemap.MapFrame.around(
+            distance.BOUNDARY, distance.MAX_DISTANCE_FEET, distance.EARTH_RADIUS_FEET
+        )
+        corner_lon, corner_lat = min(distance.BOUNDARY, key=lambda point: point[1])
+        south = (corner_lon, corner_lat - 0.003)
+        feet = distance.point_to_segment_distance(south, distance.BOUNDARY[4], distance.BOUNDARY[5])
+        start, end = (frame.position(*distance.BOUNDARY[index]) for index in (4, 5))
+        x, y = frame.position(*south)
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        t = max(0, min(1, ((x - start[0]) * dx + (y - start[1]) * dy) / (dx**2 + dy**2)))
+        pixels = ((x - start[0] - t * dx) ** 2 + (y - start[1] - t * dy) ** 2) ** 0.5
+        self.assertAlmostEqual(pixels / frame.limit * distance.MAX_DISTANCE_FEET, feet, delta=2)
+
+    def test_dashboard_map(self):
+        frame = basemap.MapFrame.around(
+            distance.BOUNDARY, distance.MAX_DISTANCE_FEET, distance.EARTH_RADIUS_FEET
+        )
+        fields = dict.fromkeys(dashboard.MAP_FIELDS, "")
+        fields.update({"#": "1", "Operator Type": "Private", "Callsign": "<img src=x>"})
+        day_map = {"frame": frame, "boundary": distance.BOUNDARY, "tiles": [],
+                   "points": [{"lon": -118.095, "lat": 33.78, "fields": fields}]}
+        page = dashboard.render_dashboard(date(2026, 12, 14), None, None, [], 1300, 1200, day_map)
+        self.assertIn('class="map-point is-other"', page)
+        self.assertIn('class="map-boundary"', page)
+        self.assertNotIn("<img src=x>", page)
+        self.assertIn("street map is missing", page)
+        script = re.search(r"<script>(.*)</script>", page, re.S).group(1)
+        digest = b64encode(sha256(script.encode()).digest()).decode()
+        self.assertIn(f"script-src 'sha256-{digest}'", page)
+
+    def test_fetch_tiles_caches_only_images(self):
+        frame = basemap.MapFrame.around(
+            distance.BOUNDARY, distance.MAX_DISTANCE_FEET, distance.EARTH_RADIUS_FEET
+        )
+        with TemporaryDirectory() as folder:
+            basemap.fetch_tiles(frame, Path(folder), lambda url: b"<html>error</html>")
+            self.assertEqual(basemap.load_tiles(frame, Path(folder)), [])
+            basemap.fetch_tiles(frame, Path(folder), lambda url: b"\xff\xd8\xffimage")
+            self.assertEqual(len(basemap.load_tiles(frame, Path(folder))), len(frame.tiles()))
+
     def test_load_faa_data(self):
         if not distance.FAA_REGISTRY_FILE.is_file() or not distance.FAA_CHARACTERISTICS_FILE.is_file():
             self.skipTest("FAA data not downloaded")
@@ -120,14 +258,16 @@ class DistanceTests(unittest.TestCase):
         self.assertEqual(registrations["N124DU"]["weight_class"], "CLASS 3")
 
     def test_dal1116_pass_on_2026_12_13(self):
-        (_, _, *rows), _ = run_main_for_date("2026-12-13")
+        (_, _, *rows), _, _ = run_main_for_date("2026-12-13")
 
         self.assertEqual(rows[1], ["2", "11:50:32 AM", "1,063", "618.5", "SLC", "LGB",
                                    "Arriving", "DAL1116", "DELTA AIR LINES INC", "Airline", "BCS1", "Medium",
                                    "N124DU"])
 
     def test_passes_for_2026_09_07(self):
-        (_, _, *rows), geojson = run_main_for_date("2026-09-07")
+        (_, _, *rows), geojson, page = run_main_for_date("2026-09-07")
+        airline_count = sum(row[9] == "Airline" for row in rows)
+        self.assertIn(f"Showing airlines only: {airline_count} of {len(rows)} passes", page)
 
         self.assertEqual(len(rows), 100)
         points = [f["properties"] for f in geojson["features"] if f["geometry"]["type"] == "Point"]

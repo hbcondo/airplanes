@@ -1,0 +1,22 @@
+<div class="views">
+  <input class="view-toggle" type="checkbox" role="switch" id="show-other-operators" autocomplete="off">
+  <div class="filter-bar">
+    <label class="switch-label" for="show-other-operators">
+      <span class="switch" aria-hidden="true"></span>
+      Show other operators (${other_count})
+    </label>
+    <p class="muted when-airline">Showing airlines only: ${airline_count} of ${total} passes</p>
+    <p class="muted when-all">Showing all operators: ${total} passes</p>
+  </div>
+  <div class="view airline-view">
+    ${airline_summary}
+  </div>
+  <div class="view all-view">
+    ${all_summary}
+  </div>
+  ${map}
+  <div class="view airline-view">${airline_report}</div>
+  <div class="view all-view">
+    ${all_report}
+  </div>
+</div>

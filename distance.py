@@ -10,18 +10,23 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from math import cos, hypot, radians
 from pathlib import Path
+from statistics import median
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 import zipfile
 
+import basemap
+from dashboard import render_dashboard
+
 
 DATA_DIR = Path(__file__).with_name("data")
 WEBTRAK_BASE_URL = "https://webtrak-us02.emsbk.com/WebTrak/lgb3/data"
-WEBTRAK_START_TIME = "2026-12-13 07:00:00"
+WEBTRAK_START_TIME = "2026-12-14 07:00:00"
 DOWNLOAD_WORKERS = 32
 DOWNLOAD_RETRIES = 4
 RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
 FAA_DIR = DATA_DIR / "faa"
+BASEMAP_DIR = DATA_DIR / "basemap"
 # US aircraft registry (owner of each N-number), rebuilt by the FAA every few days.
 FAA_REGISTRY_URL = "https://registry.faa.gov/database/ReleasableAircraft.zip"
 FAA_REGISTRY_FILE = FAA_DIR / "ReleasableAircraft.zip"
@@ -39,6 +44,7 @@ TRUSTEE_SUFFIX = "TRUSTEE"
 LIGHT_WEIGHT_CLASS = "CLASS 1"  # ACFTREF.txt AC-WEIGHT: up to 12,499 lb
 MAX_DISTANCE_FEET = 1300
 MAX_ALTITUDE_FEET = 1200
+METRIC_COLUMNS = ["Operator", "Operator Type", "Aircraft", "Size", "Flight Status"]
 METERS_PER_FOOT = 0.3048
 BOUNDARY = [
     (-118.0967193, 33.779374),
@@ -309,6 +315,18 @@ def fetch_faa_data():
         download_faa_file(client, FAA_CHARACTERISTICS_URL, FAA_CHARACTERISTICS_FILE)
 
 
+def fetch_basemap():
+    frame = basemap.MapFrame.around(BOUNDARY, MAX_DISTANCE_FEET, EARTH_RADIUS_FEET)
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            basemap.fetch_tiles(
+                frame, BASEMAP_DIR, lambda url: get_with_retries(client, url).content
+            )
+    except httpx.HTTPError as exc:
+        print(f"Could not download the street map ({exc}); continuing without all of it.",
+              file=sys.stderr)
+
+
 def load_wake_categories(path=FAA_CHARACTERISTICS_FILE):
     """Map ICAO type code (e.g. B738) to ICAO wake category from the FAA .xlsx file."""
     if not path.is_file():
@@ -560,11 +578,114 @@ def print_table(headers, rows):
         print_row(row)
 
 
+def count_by(values, track_ids):
+    """Rows of [value, passes, share, flights], by passes descending.
+
+    A flight can pass more than once. Unknown values ("—") are listed last so they
+    don't outrank known ones, but still count toward the share.
+    """
+    counts = Counter(values)
+    flights = defaultdict(set)
+    for value, track_id in zip(values, track_ids):
+        flights[value].add(track_id)
+    ranked = sorted(counts, key=lambda value: (value == "—", -counts[value], value))
+    return [[value, str(counts[value]), f"{counts[value] / len(values):.1%}",
+             str(len(flights[value]))]
+            for value in ranked]
+
+
+def count_by_hour(timestamps, span_timestamps=None):
+    """Rows of [hour, passes] in clock order, including quiet hours between passes.
+
+    The hours run from the first to the last of span_timestamps, if given, so that a
+    subset of the passes can share the whole day's axis.
+    """
+    counts = Counter(int(timestamp[8:10]) for timestamp in timestamps)
+    span = [int(timestamp[8:10]) for timestamp in span_timestamps or ()] or counts.keys()
+    return [[f"{hour % 12 or 12} {'AM' if hour < 12 else 'PM'}", str(counts[hour])]
+            for hour in range(min(span), max(span) + 1)]
+
+
+def build_metrics(headers, rows, passes, day_passes=None):
+    """Totals and breakdowns for the printed tables and the dashboard; None without passes.
+
+    rows are the table rows of passes, in the same order. When passes are a subset of
+    the day, day_passes are all of them and set the range of hours.
+    """
+    if not passes:
+        return None
+    track_ids = [row["track_id"] for row, _ in passes]
+    altitudes = [row["altitude"] for row, _ in passes]
+
+    summary = [
+        ["Passes", f"{len(passes):,}"],
+        ["Flights", f"{len(set(track_ids)):,}"],
+        ["Lowest altitude (ft)", f"{min(altitudes):,.0f}"],
+        ["Median altitude (ft)", f"{median(altitudes):,.0f}"],
+        ["Closest boundary dist. (ft)", f"{min(distance for _, distance in passes):,.1f}"],
+    ]
+    groups = {}
+    for name in METRIC_COLUMNS:
+        column = headers.index(name)
+        groups[name] = count_by([cells[column] or "—" for cells in rows], track_ids)
+
+    return {
+        "pass_count": len(passes),
+        "summary": summary,
+        "groups": groups,
+        "hours": count_by_hour(
+            [row["timestamp"] for row, _ in passes],
+            [row["timestamp"] for row, _ in day_passes or passes],
+        ),
+    }
+
+
+def build_airline_metrics(headers, rows, passes):
+    """The same metrics for Operator Type "Airline" only; None if there are no such passes."""
+    column = headers.index("Operator Type")
+    selected = [index for index, cells in enumerate(rows) if cells[column] == "Airline"]
+    return build_metrics(
+        headers,
+        [rows[index] for index in selected],
+        [passes[index] for index in selected],
+        day_passes=passes,
+    )
+
+
+def print_metrics(metrics):
+    if not metrics:
+        return
+    print("\nSummary\n")
+    print_table(["Metric", "Value"], metrics["summary"])
+
+    for name, rows in metrics["groups"].items():
+        print(f"\nPasses by {name}\n")
+        print_table([name, "Passes", "Share", "Flights"], rows)
+
+    print("\nPasses by Hour\n")
+    print_table(["Hour", "Passes"], metrics["hours"])
+
+
+def build_map(headers, rows, passes):
+    """What the dashboard's map draws: the boundary, street tiles and one point per pass."""
+    frame = basemap.MapFrame.around(BOUNDARY, MAX_DISTANCE_FEET, EARTH_RADIUS_FEET)
+    return {
+        "frame": frame,
+        "boundary": BOUNDARY,
+        "tiles": basemap.load_tiles(frame, BASEMAP_DIR),
+        "points": [
+            {"lon": row["lon"], "lat": row["lat"], "fields": dict(zip(headers, cells))}
+            for cells, (row, _) in zip(rows, passes)
+        ],
+    }
+
+
 def main(fetch_data=False):
     target_date = date_from_start_time(WEBTRAK_START_TIME)
     if fetch_data:
         fetch_webtrak_mobile_data()
         fetch_faa_data()
+        fetch_basemap()
 
     day_dir = data_dir_for_date(target_date)
     files = sorted(day_dir.glob("*.mobile"))
@@ -572,11 +693,14 @@ def main(fetch_data=False):
         raise FileNotFoundError(f"No data files found in {day_dir}")
 
     matches = []
+    windows = []
     fleet_tails = defaultdict(set)
     for path in files:
         root = ET.parse(path).getroot()
         file_time = root.get("startTime") or root.get("endTime", "")
         if file_time[:10] == target_date.isoformat():
+            if root.get("startTime") and root.get("endTime"):
+                windows.append((root.get("startTime"), root.get("endTime")))
             matches.extend(matching_rows(collect_fleet_tails(radar_rows(root), fleet_tails)))
 
     passes = []
@@ -621,10 +745,8 @@ def main(fetch_data=False):
     rows = []
     features = []
     status_labels = {"A": "Arriving", "D": "Departing", "O": "Overflight"}
-    for count, (row, distance_feet) in enumerate(
-        sorted(passes, key=lambda match: match[0]["timestamp"]),
-        start=1,
-    ):
+    passes.sort(key=lambda match: match[0]["timestamp"])
+    for count, (row, distance_feet) in enumerate(passes, start=1):
         timestamp = row["timestamp"]
         altitude = row["altitude"]
         status = row["flight_status"]
@@ -656,6 +778,21 @@ def main(fetch_data=False):
         )
 
     print_table(headers, rows)
+    metrics = build_metrics(headers, rows, passes)
+    print_metrics(metrics)
+
+    dashboard_file = DATA_DIR / f"dashboard-{target_date.isoformat()}.html"
+    page = render_dashboard(
+        target_date,
+        metrics,
+        build_airline_metrics(headers, rows, passes),
+        windows,
+        MAX_DISTANCE_FEET,
+        MAX_ALTITUDE_FEET,
+        day_map=build_map(headers, rows, passes),
+    )
+    dashboard_file.write_text(page, encoding="utf-8")
+    print(f"Dashboard written to {dashboard_file}", file=sys.stderr)
 
     features.insert(
         0,

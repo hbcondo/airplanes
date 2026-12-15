@@ -1,0 +1,507 @@
+/*
+ * Dashboard styles, copied into each generated page so it stays a single file.
+ * The map's styles are in map/map.css.
+ *
+ * Sections follow the template folders. The only values set from Python are the
+ * --size custom properties, which size and position the bars, columns and ticks.
+ */
+
+/* Theme */
+
+:root {
+  color-scheme: light dark;
+
+  --page: #f9f9f9;
+  --surface: #fff;
+  --ink: #191919;
+  --muted: #666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --series: #257de0;
+  --unknown: #999;
+  --warning: #fbb315;
+
+  --gap: 16px;
+  --radius: 8px;
+  --bar-radius: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --muted: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --series: #338ced;
+    --unknown: #777;
+  }
+}
+
+/* Base */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+h2 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th,
+td {
+  padding: 5px 0;
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+thead th {
+  border-bottom: 1px solid var(--grid);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+tbody th {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:hover {
+  background: var(--page);
+}
+
+summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* Page */
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  max-width: 1200px;
+  margin: auto;
+  padding: 28px 20px;
+}
+
+.muted,
+footer {
+  color: var(--muted);
+}
+
+footer {
+  font-size: 12px;
+}
+
+.boundary-link {
+  color: inherit;
+}
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.primary-breakdowns,
+.secondary-breakdowns {
+  display: grid;
+  align-items: start;
+  gap: var(--gap);
+}
+
+.primary-breakdowns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.secondary-breakdowns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/*
+ * Views
+ *
+ * Airline-only is the default. The switch is a hidden checkbox, so it needs no
+ * JavaScript; it must stay before the filter bar and views in views/switcher.html.
+ */
+
+.views,
+.view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.view-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--gap);
+}
+
+.switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  forced-color-adjust: none;
+}
+
+.view-toggle:checked ~ .filter-bar .switch {
+  border-color: var(--series);
+  background: var(--series);
+}
+
+.view-toggle:checked ~ .filter-bar .switch::after {
+  left: 19px;
+  background: var(--surface);
+}
+
+.view-toggle:focus-visible ~ .filter-bar .switch {
+  outline: 2px solid var(--series);
+  outline-offset: 3px;
+}
+
+.all-view,
+.when-all,
+.view:empty, /* there is no airline report on a day without airline passes */
+.view-toggle:checked ~ .airline-view,
+.view-toggle:checked ~ .filter-bar .when-airline {
+  display: none;
+}
+
+.view-toggle:checked ~ .all-view {
+  display: grid;
+}
+
+.view-toggle:checked ~ .filter-bar .when-all {
+  display: block;
+}
+
+/* Coverage */
+
+.notice {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Summary */
+
+.summary {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.hero .stat-value {
+  font-size: 52px;
+  line-height: 1.1;
+}
+
+.top-operator {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+/* Breakdown */
+
+.number-column {
+  width: 60px; /* fits 100.0% with space before it */
+}
+
+.rank-bar {
+  display: block;
+  width: var(--size);
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 0 var(--bar-radius) var(--bar-radius) 0;
+  background: var(--series);
+  forced-color-adjust: none;
+}
+
+.is-unknown th {
+  color: var(--muted);
+}
+
+.is-unknown .rank-bar {
+  background: var(--unknown);
+}
+
+/*
+ * "Show all" works without JavaScript: a hidden checkbox reveals the collapsed rows.
+ * The checkbox must stay before its label and the table in breakdown/card.html.
+ */
+.is-collapsed {
+  display: none;
+}
+
+.expand-toggle:checked ~ table .is-collapsed {
+  display: table-row;
+}
+
+.expand-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.expand-label {
+  float: right;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.expand-toggle:focus-visible + .expand-label {
+  outline: 2px solid var(--series);
+  outline-offset: 3px;
+}
+
+.expand-label .when-expanded,
+.expand-toggle:checked + .expand-label .when-collapsed {
+  display: none;
+}
+
+.expand-toggle:checked + .expand-label .when-expanded {
+  display: inline;
+}
+
+/* Hours */
+
+.plot {
+  position: relative;
+  height: 200px;
+  margin: 28px 0 28px 28px; /* room for the peak label, hour labels and tick labels */
+  border-bottom: 1px solid var(--axis);
+}
+
+.tick {
+  position: absolute;
+  right: 0;
+  bottom: var(--size);
+  left: 0;
+  border-top: 1px solid var(--grid);
+}
+
+.tick-label {
+  position: absolute;
+  right: 100%;
+  padding-right: 8px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+}
+
+.column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+
+.column-bar,
+.peak-label,
+.hour-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.column-bar {
+  bottom: 0;
+  width: 100%;
+  max-width: 24px;
+  height: var(--size);
+  border-radius: var(--bar-radius) var(--bar-radius) 0 0;
+  background: var(--series);
+  forced-color-adjust: none;
+}
+
+.is-empty .column-bar {
+  display: none;
+}
+
+.column:is(:hover, :focus) .column-bar {
+  filter: brightness(1.2);
+}
+
+.column:focus-visible .column-bar {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.peak-label {
+  display: none;
+  bottom: calc(var(--size) + 3px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.is-peak .peak-label {
+  display: inline;
+}
+
+.hour-label {
+  top: 100%;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 0;
+  display: none;
+  padding: 6px 9px;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--surface);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* From the sixth column on, tooltips open leftward so they stay on screen. */
+.column:nth-child(n + 6) .tooltip {
+  right: 0;
+  left: auto;
+}
+
+.column:is(:hover, :focus) .tooltip {
+  display: block;
+}
+
+.tooltip b {
+  display: block;
+}
+
+.hours-table {
+  max-width: 320px;
+}
+
+/* Smaller screens */
+
+@media (max-width: 900px) {
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero {
+    grid-column: 1 / -1;
+  }
+
+  .primary-breakdowns,
+  .secondary-breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 16px 10px;
+  }
+
+  .column:nth-child(even) .hour-label {
+    display: none;
+  }
+}
+
+/* Print */
+
+@media print {
+  .is-collapsed {
+    display: table-row;
+  }
+
+  .expand-label {
+    display: none;
+  }
+
+  .rank-bar,
+  .column-bar {
+    print-color-adjust: exact;
+  }
+}
