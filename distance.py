@@ -7,7 +7,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime, timedelta
 from math import cos, hypot, radians
 from pathlib import Path
 from statistics import median
@@ -44,6 +44,7 @@ TRUSTEE_SUFFIX = "TRUSTEE"
 LIGHT_WEIGHT_CLASS = "CLASS 1"  # ACFTREF.txt AC-WEIGHT: up to 12,499 lb
 MAX_DISTANCE_FEET = 1300
 MAX_ALTITUDE_FEET = 1200
+PASS_GAP_SECONDS = 60  # points of one aircraft further apart in time are separate passes
 METRIC_COLUMNS = ["Operator", "Operator Type", "Aircraft", "Size", "Flight Status"]
 METERS_PER_FOOT = 0.3048
 BOUNDARY = [
@@ -602,8 +603,53 @@ def count_by_hour(timestamps, span_timestamps=None):
     """
     counts = Counter(int(timestamp[8:10]) for timestamp in timestamps)
     span = [int(timestamp[8:10]) for timestamp in span_timestamps or ()] or counts.keys()
-    return [[f"{hour % 12 or 12} {'AM' if hour < 12 else 'PM'}", str(counts[hour])]
-            for hour in range(min(span), max(span) + 1)]
+    return [[hour_label(hour), str(counts[hour])] for hour in range(min(span), max(span) + 1)]
+
+
+def hour_label(hour):
+    return f"{hour % 12 or 12} {'AM' if hour < 12 else 'PM'}"
+
+
+def find_clusters(passes):
+    """Find clusters of any size and any number of minutes, from the times alone.
+
+    A group is a cluster when it took less time than the quiet before it and than the
+    quiet after it. That compares it only with its neighbors, so how busy the day is does
+    not matter. Of clusters inside one another the biggest within an hour (one bar of the
+    chart) is kept; without that bound the whole day would be one.
+
+    The same tail number on another track within PASS_GAP_SECONDS is one aircraft, so it
+    cannot form a cluster.
+    """
+    times = []
+    last_seen = {}
+    for row, _ in sorted(passes, key=lambda match: match[0]["timestamp"]):
+        when = datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S")
+        tail = row["tail_number"]
+        if tail in last_seen:
+            track, earlier = last_seen[tail]
+            if track != row["track_id"] and (when - earlier).total_seconds() <= PASS_GAP_SECONDS:
+                continue
+        if tail:
+            last_seen[tail] = (row["track_id"], when)
+        times.append(when)
+
+    clusters = []
+    first = 0
+    while first < len(times):
+        quiet_before = times[first] - times[first - 1] if first else timedelta.max
+        for last in range(len(times) - 1, first, -1):
+            span = times[last] - times[first]
+            quiet_after = times[last + 1] - times[last] if last + 1 < len(times) else timedelta.max
+            if span < timedelta(hours=1) and span < quiet_before and span < quiet_after:
+                group = times[first:last + 1]
+                clusters.append({"start": group[0], "end": group[-1], "size": len(group),
+                                 "times": group,
+                                 "by_hour": Counter(hour_label(when.hour) for when in group)})
+                first = last  # clusters cannot overlap, so continue after this one
+                break
+        first += 1
+    return clusters
 
 
 def build_metrics(headers, rows, passes, day_passes=None):
@@ -633,6 +679,8 @@ def build_metrics(headers, rows, passes, day_passes=None):
         "pass_count": len(passes),
         "summary": summary,
         "groups": groups,
+        "clusters": find_clusters(passes),
+        "times": sorted(datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S") for row, _ in passes),
         "hours": count_by_hour(
             [row["timestamp"] for row, _ in passes],
             [row["timestamp"] for row, _ in day_passes or passes],
@@ -711,7 +759,7 @@ def main(fetch_data=False):
         timestamp = datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S")
         if (
             row["track_id"] != previous_track
-            or (timestamp - previous_time).total_seconds() > 60
+            or (timestamp - previous_time).total_seconds() > PASS_GAP_SECONDS
         ):
             passes.append(match)
         else:

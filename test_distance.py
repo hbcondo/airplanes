@@ -20,6 +20,13 @@ def summary_for(count):
             ["Median altitude (ft)", "1,050"], ["Closest boundary dist. (ft)", "12.5"]]
 
 
+def passes_at(*seconds, tail=""):
+    start = datetime(2026, 12, 15, 20).timestamp()
+    return [({"timestamp": datetime.fromtimestamp(start + value).strftime("%Y%m%d%H%M%S"),
+              "track_id": str(number), "tail_number": tail}, 500.0)
+            for number, value in enumerate(seconds)]
+
+
 def run_main_for_date(date):
     """Run main() against data/<date> without writing any files.
 
@@ -137,6 +144,40 @@ class DistanceTests(unittest.TestCase):
         self.assertEqual(distance.count_by_hour(timestamps),
                          [["10 AM", "1"], ["11 AM", "0"], ["12 PM", "1"], ["1 PM", "2"]])
 
+    def test_find_clusters(self):
+        def sizes(*seconds, tail=""):
+            found = distance.find_clusters(passes_at(*seconds, tail=tail))
+            return [cluster["size"] for cluster in found]
+
+        self.assertEqual(sizes(0, 100), [2])  # any size, however quiet the day
+        self.assertEqual(sizes(0, 100, 250), [3])
+        self.assertEqual(sizes(*range(0, 700, 100)), [7])
+        self.assertEqual(sizes(0, 3000), [2])  # any number of minutes within the hour
+        self.assertEqual(sizes(0, 3600), [])
+        self.assertEqual(sizes(0, 5000, 5100, 5250, 10000), [3])
+        self.assertEqual(sizes(0, 100, 4000, 4100, 4200, 4300), [2, 4])
+        self.assertEqual(sizes(*range(0, 9000, 1000)), [])  # evenly spread, none stands out
+        self.assertEqual(sizes(0, 1, 2, tail="N1"), [])  # one aircraft on several tracks
+        crossing = distance.find_clusters(passes_at(3500, 3550, 3650))
+        self.assertEqual(crossing[0]["by_hour"], {"8 PM": 2, "9 PM": 1})
+
+    def test_each_cluster_size_has_its_own_color(self):
+        css = dashboard.read_template("dashboard.css")
+        colors = dict(re.findall(r"\.cluster-(\d+) \{ background: (#\w+);", css))
+        sizes = [str(size) for size in range(2, dashboard.LARGEST_COLORED_CLUSTER + 1)]
+        self.assertEqual(list(colors), sizes)
+        self.assertEqual(len(set(colors.values())), len(sizes))
+
+    def test_hour_bars_for_2026_12_15(self):
+        _, _, page = run_main_for_date("2026-12-15")
+        self.assertIn("; cluster 8:33:08 PM, 8:34:48 PM, 8:34:49 PM (same plane), 8:37:14 PM;", page)
+        self.assertIn(": 1 flyover;", page)
+        self.assertNotRegex(page, r"\b1 flyovers\b")
+        columns = re.findall(r"aria-label=\"[^\"]+: (\d+) flyovers?([^\"]*)\"", page)
+        self.assertTrue(columns)
+        for count, times in columns:
+            self.assertEqual(len(re.findall(r"\d+:\d\d:\d\d", times)), int(count))
+
     def test_print_metrics_without_passes(self):
         output = io.StringIO()
         with redirect_stdout(output):
@@ -147,7 +188,7 @@ class DistanceTests(unittest.TestCase):
         operators = [["<script>x</script> & CO", "5", "29.4%", "5"]]
         operators += [[f"OP {number}", "1", "5.9%", "1"] for number in range(11)]
         operators += [["—", "1", "5.9%", "1"]]
-        metrics = {"pass_count": 17, "summary": summary_for("17"),
+        metrics = {"pass_count": 17, "clusters": [], "times": [], "summary": summary_for("17"),
                    "groups": {"Operator": operators}, "hours": [["7 AM", "17"]]}
         page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
         self.assertNotIn("<script>x", page)
@@ -157,7 +198,7 @@ class DistanceTests(unittest.TestCase):
 
     def test_dashboard_counts_only_flyovers(self):
         metrics = {"pass_count": 4,
-                   "summary": summary_for("4"),
+                   "clusters": [], "times": [], "summary": summary_for("4"),
                    "groups": {"Operator": [["OP", "4", "100.0%", "1"]]}, "hours": [["7 AM", "4"]]}
         page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
         self.assertIn('<p class="muted">Flyovers</p>', page)
@@ -174,7 +215,7 @@ class DistanceTests(unittest.TestCase):
 
     def test_dashboard_defaults_to_airlines(self):
         def metrics(operator):
-            return {"pass_count": 1, "summary": summary_for("1"), "hours": [["7 AM", "1"]],
+            return {"pass_count": 1, "clusters": [], "times": [], "summary": summary_for("1"), "hours": [["7 AM", "1"]],
                     "groups": {"Operator": [[operator, "1", "100.0%", "1"]]}}
 
         page = dashboard.render_dashboard(
@@ -192,7 +233,7 @@ class DistanceTests(unittest.TestCase):
             self.assertNotIn(hidden, content)
 
     def test_dashboard_without_airline_passes(self):
-        metrics = {"pass_count": 2, "summary": summary_for("2"), "hours": [["7 AM", "2"]],
+        metrics = {"pass_count": 2, "clusters": [], "times": [], "summary": summary_for("2"), "hours": [["7 AM", "2"]],
                    "groups": {}}
         page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
         self.assertIn("No airline flyovers found.", page)
@@ -203,7 +244,7 @@ class DistanceTests(unittest.TestCase):
         rows, passes = [], []
         for hour, kind in (("08", "Private"), ("10", "Airline"), ("12", "Government")):
             rows.append([kind.upper(), kind, "B738", "Medium", "Arriving"])
-            passes.append(({"track_id": hour, "altitude": 1000.0,
+            passes.append(({"track_id": hour, "altitude": 1000.0, "tail_number": "",
                             "timestamp": f"20261214{hour}0000"}, 500.0))
         metrics = distance.build_airline_metrics(headers, rows, passes)
         self.assertEqual(metrics["pass_count"], 1)

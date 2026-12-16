@@ -20,6 +20,7 @@
   --series: #257de0;
   --unknown: #999;
   --warning: #fbb315;
+  --cluster-none: #d9b38c; /* a soft color, as gray looks disabled */
 
   --gap: 16px;
   --radius: 8px;
@@ -407,20 +408,82 @@ footer {
   width: 100%;
   max-width: 24px;
   height: var(--size);
+  display: flex;
+  flex-direction: column-reverse; /* the tightest cluster sits on the axis */
+  overflow: hidden;
   border-radius: var(--bar-radius) var(--bar-radius) 0 0;
-  background: var(--series);
   forced-color-adjust: none;
+}
+
+.segment {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: var(--size);
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.segment + .segment {
+  border-bottom: 2px solid var(--surface);
+}
+
+/*
+ * A color for each cluster size, the same on every day and in both views and themes. Each
+ * differs from all the others, not just its neighbors, and the number backs up the color.
+ */
+.cluster-2 { background: #2a78d6; color: #000; }
+.cluster-3 { background: #eb6834; color: #000; }
+.cluster-4 { background: #1baf7a; color: #000; }
+.cluster-5 { background: #780f4b; color: #fff; }
+.cluster-6 { background: #ff78ff; color: #000; }
+.cluster-7 { background: #e1e100; color: #000; }
+.cluster-8 { background: #1ef0ff; color: #000; }
+.cluster-9 { background: #006900; color: #fff; }
+.cluster-10 { background: #0000d2; color: #fff; }
+.cluster-11 { background: #d20096; color: #fff; }
+.cluster-12 { background: #8700ff; color: #fff; }
+.cluster-13 { background: #b487b4; color: #000; }
+.cluster-14 { background: #c3000f; color: #fff; }
+.cluster-15 { background: #1eb4ff; color: #000; }
+.cluster-more { background: var(--ink); color: var(--surface); }
+.cluster-none { background: var(--cluster-none); }
+
+/* In the tooltip and table, a line joins the times of each cluster. */
+.time-group {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+  padding-left: 14px;
+}
+
+.flyover-time {
+  display: block;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cluster-rule {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 4px;
+  border-radius: 2px;
+  forced-color-adjust: none;
+  print-color-adjust: exact;
 }
 
 .is-empty .column-bar {
   display: none;
 }
 
+/* An outline, as brightening would wash out the gray and change what the colors mean. */
 .column:is(:hover, :focus) .column-bar {
-  filter: brightness(1.2);
-}
-
-.column:focus-visible .column-bar {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -447,19 +510,20 @@ footer {
 .tooltip {
   position: absolute;
   z-index: 1;
-  top: 4px;
+  top: calc(100% + 28px); /* under the hour labels, so it covers no bars */
   left: 0;
   display: none;
   padding: 6px 9px;
   border: 1px solid var(--axis);
   border-radius: 6px;
   background: var(--surface);
-  white-space: nowrap;
+  width: max-content;
+  max-width: 300px;
+  font-size: 12px;
   pointer-events: none;
 }
 
-/* From the sixth column on, tooltips open leftward so they stay on screen. */
-.column:nth-child(n + 6) .tooltip {
+.opens-left .tooltip {
   right: 0;
   left: auto;
 }
@@ -473,7 +537,18 @@ footer {
 }
 
 .hours-table {
-  max-width: 320px;
+  max-width: 640px;
+}
+
+.hours-table th:first-child,
+.hours-table th:nth-child(2) {
+  width: 70px;
+}
+
+.hours-table th:last-child,
+.hours-table td:last-child {
+  padding-left: 16px;
+  text-align: left;
 }
 
 /* Smaller screens */
@@ -494,6 +569,10 @@ footer {
     padding: 16px 10px;
   }
 
+  .tooltip {
+    max-width: 170px;
+  }
+
   .column:nth-child(even) .hour-label {
     display: none;
   }
@@ -511,6 +590,7 @@ footer {
   }
 
   .rank-bar,
+  .segment,
   .column-bar {
     print-color-adjust: exact;
   }

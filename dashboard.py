@@ -20,6 +20,7 @@ VISIBLE_ROWS = 10
 TICK_STEPS = (1, 2, 5, 10, 20, 50, 100)
 MAX_TICKS = 5
 UNKNOWN = "—"
+LARGEST_COLORED_CLUSTER = 15  # each size up to this has its own color in dashboard.css
 MAP_FIELDS = ("Time", "Callsign", "Operator", "Operator Type", "Aircraft", "Tail Number",
               "Altitude (ft)", "Boundary dist. (ft)", "Departure", "Destination", "Flight Status")
 
@@ -48,6 +49,10 @@ def join_html(parts):
 
 def format_time(value, time_format="%I:%M %p"):
     return value.strftime(time_format).lstrip("0")
+
+
+def format_flyovers(count):
+    return f"{count} flyover" if int(count) == 1 else f"{count} flyovers"
 
 
 def find_coverage_problems(times):
@@ -91,7 +96,7 @@ def render_top_operator(operators):
     tied = sum(other_passes == passes for _, other_passes, _, _ in known) - 1
     tie_note = f" (tied with {tied} more)" if tied else ""
     return render("summary/top-operator.html",
-                  name=name, detail=f"{passes} flyovers, {share}{tie_note}")
+                  name=name, detail=f"{format_flyovers(passes)}, {share}{tie_note}")
 
 
 def render_summary(summary, operators):
@@ -149,26 +154,87 @@ def axis_scale(peak):
     return step, -(-peak // step) * step
 
 
-def render_hour_column(hour, passes, peak, top):
+def cluster_kind(size):
+    return f"cluster-{size}" if size <= LARGEST_COLORED_CLUSTER else "cluster-more"
+
+
+def render_times(times, clusters):
+    """An hour of times as a vertical list, with a line beside each cluster.
+
+    Returns the list and the same in words, for screen readers.
+    """
+    groups = []
+    for when in times:
+        cluster = next((item for item in clusters if item["start"] <= when <= item["end"]), None)
+        if cluster and groups and groups[-1][0] is cluster:
+            groups[-1][1].append(when)
+        else:
+            groups.append((cluster, [when]))
+
+    lists, words = [], []
+    for cluster, group in groups:
+        members = list(cluster["times"]) if cluster else []
+        items, spoken = [], []
+        for when in group:
+            note = ""
+            if when in members:
+                members.remove(when)
+            elif cluster:  # the second track of a plane that is already in the cluster
+                note = " (same plane)"
+            text = format_time(when, "%I:%M:%S %p")
+            items.append(render("hours/time.html", time=text, note=note))
+            spoken.append(text + note)
+        kind = cluster_kind(cluster["size"]) if cluster else "no-cluster"
+        lists.append(render("hours/times.html", kind=kind, times=join_html(items)))
+        words.append(("cluster " if cluster else "") + ", ".join(spoken))
+    return join_html(lists), "".join(f"; {part}" for part in words)
+
+
+def render_hour(hour, passes, times, clusters, peak, top, opens_left):
+    """The stacked column and the table row of one hour: a segment for each cluster, colored by its size."""
+    segments = []
+    for cluster in clusters:
+        if count := cluster["by_hour"].get(hour):
+            segments.append((count, cluster_kind(cluster["size"]), cluster["size"]))
+    if alone := passes - sum(count for count, _, _ in segments):
+        segments.append((alone, "cluster-none", ""))
+    time_list, description = render_times(times, clusters)
     state = "is-empty" if passes == 0 else "is-peak" if passes == peak else ""
-    return render("hours/column.html", hour=hour, passes=passes, state=state,
-                  short_hour=hour.replace(" AM", "a").replace(" PM", "p"),
-                  size=f"{passes / top:.2%}")
+    if opens_left:
+        state += " opens-left"
+    column = render(
+        "hours/column.html", hour=hour, passes=passes, state=state,
+        flyovers=format_flyovers(passes),
+        short_hour=hour.replace(" AM", "a").replace(" PM", "p"),
+        size=f"{passes / top:.2%}",
+        description=description,
+        segments=join_html(
+            render("hours/segment.html", kind=kind, value=value, size=f"{count / passes:.2%}")
+            for count, kind, value in segments
+        ),
+        times=time_list,
+    )
+    return column, render("hours/row.html", hour=hour, passes=passes, times=time_list)
 
 
-def render_hours(hours):
+def render_hours(hours, times, clusters):
     peak = max(int(passes) for _, passes in hours)
     step, top = axis_scale(peak)
+    columns, rows = zip(*(
+        # Tooltips open toward the middle of the chart, so they stay on screen.
+        render_hour(hour, int(passes),
+                    [when for when in times if format_time(when, "%I %p") == hour],
+                    clusters, peak, top, opens_left=index >= len(hours) / 2)
+        for index, (hour, passes) in enumerate(hours)
+    ))
     return render(
         "hours/card.html",
         ticks=join_html(
             render("hours/tick.html", value=tick, size=f"{tick / top:.2%}")
             for tick in range(step, top + 1, step)
         ),
-        columns=join_html(
-            render_hour_column(hour, int(passes), peak, top) for hour, passes in hours
-        ),
-        rows=join_html(render("hours/row.html", hour=hour, passes=passes) for hour, passes in hours),
+        columns=join_html(columns),
+        rows=join_html(rows),
     )
 
 
@@ -179,7 +245,7 @@ def render_report(metrics, view):
     secondary = [name for name in groups if name not in PRIMARY_BREAKDOWNS]
     return render(
         "report.html",
-        hours=render_hours(metrics["hours"]),
+        hours=render_hours(metrics["hours"], metrics["times"], metrics["clusters"]),
         primary_breakdowns=join_html(
             render_breakdown(name, groups[name], view) for name in primary
         ),
@@ -269,7 +335,7 @@ def render_views(metrics, airline_metrics, map_card):
         airline_report = Html()
     return render(
         "views/switcher.html",
-        total=total,
+        total=format_flyovers(total),
         airline_count=airline_count,
         other_count=total - airline_count,
         map=map_card,

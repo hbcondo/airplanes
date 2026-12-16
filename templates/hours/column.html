@@ -1,6 +1,6 @@
-<div class="column ${state}" style="--size: ${size}" tabindex="0" role="img" aria-label="${hour}: ${passes} flyovers">
-  <span class="column-bar"></span>
+<div class="column ${state}" style="--size: ${size}" tabindex="0" role="img" aria-label="${hour}: ${flyovers}${description}">
+  <span class="column-bar">${segments}</span>
   <span class="peak-label">${passes}</span>
   <span class="hour-label">${short_hour}</span>
-  <span class="tooltip"><b>${passes} flyovers</b>${hour}</span>
+  <span class="tooltip"><b>${hour}: ${flyovers}</b>${times}</span>
 </div>
