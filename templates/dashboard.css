@@ -255,7 +255,8 @@ footer {
 
 .summary {
   display: grid;
-  grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
+  grid-template-columns:
+    minmax(max-content, 0.8fr) minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
   gap: var(--gap);
 }
 
@@ -270,8 +271,21 @@ footer {
 }
 
 .top-operator {
-  margin-top: 6px;
+  margin: 6px 0 4px;
+  font-size: 18px;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.stat-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.stat-values .stat-value,
+.stat-values .muted {
+  display: block;
 }
 
 /* Breakdown */
@@ -467,10 +481,6 @@ footer {
 @media (max-width: 900px) {
   .summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .hero {
-    grid-column: 1 / -1;
   }
 
   .primary-breakdowns,

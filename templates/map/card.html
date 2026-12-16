@@ -2,7 +2,7 @@
   <div class="map-stage">
     <svg class="map" viewBox="0 0 ${width} ${height}" data-width="${width}" data-height="${height}"
       tabindex="0" role="group"
-      aria-label="Map of the boundary and passes. Use plus and minus to zoom, arrow keys to move.">
+      aria-label="Map of the boundary and flyovers. Use plus and minus to zoom, arrow keys to move.">
       <defs>
         <mask id="limit-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">
           <polygon points="${boundary}" fill="white" stroke="white" stroke-width="${limit_outer}" stroke-linejoin="round" />
@@ -31,12 +31,12 @@
   <div class="map-info">
     <h2>What is the boundary?</h2>
     <p>
-      The boundary is the fixed area with the dark outline. An aircraft pass is counted when it
+      The boundary is the fixed area with the dark outline. A flyover is counted when an aircraft
       comes within ${max_distance} ft of that area, shown shaded, at or below about
       ${max_altitude} ft altitude.
     </p>
     <p class="muted">
-      Each dot is the closest recorded point of one pass. Boundary distance is measured from
+      Each dot is the closest recorded point of one flyover. Boundary distance is measured from
       the outline, and is 0 ft inside it.
     </p>
     <ul class="map-legend">
@@ -52,11 +52,11 @@
         </svg>
         Within ${max_distance} ft
       </li>
-      <li><span class="key key-airline"></span>Airline pass</li>
-      <li class="legend-other"><span class="key key-other"></span>Other operator pass</li>
+      <li><span class="key key-airline"></span>Airline flyover</li>
+      <li class="legend-other"><span class="key key-other"></span>Other operator flyover</li>
     </ul>
     <div class="map-picker" hidden>
-      <label for="map-pass">Select a dot or a pass</label>
+      <label for="map-pass">Select a dot or a flyover</label>
       <select id="map-pass" autocomplete="off">
         <option value="">None selected</option>
         ${options}

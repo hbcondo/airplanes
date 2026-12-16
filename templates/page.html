@@ -13,13 +13,16 @@ ${styles}
   <main>
     <header>
       <h1>${title}</h1>
-      <p class="muted">Within ${max_distance} ft of the <a class="boundary-link" href="#map">boundary</a>, at or below about ${max_altitude} ft</p>
+      <p class="muted">
+        A flyover is each time an aircraft comes within ${max_distance} ft of the
+        <a class="boundary-link" href="#map">boundary</a> at or below about ${max_altitude} ft.
+        One flight can make several.
+      </p>
       ${coverage}
     </header>
     ${content}
     <footer>
-      One flight can make several passes. Share is the share of the passes shown, including
-      unidentified ones. Operator is the airline where known, otherwise the registered owner, which
+      Share is the share of the flyovers shown, including unidentified ones. Operator is the airline where known, otherwise the registered owner, which
       may be a lessor. Individual owners and leasing trusts are not named.
     </footer>
   </main>

@@ -21,7 +21,7 @@ from dashboard import render_dashboard
 
 DATA_DIR = Path(__file__).with_name("data")
 WEBTRAK_BASE_URL = "https://webtrak-us02.emsbk.com/WebTrak/lgb3/data"
-WEBTRAK_START_TIME = "2026-12-14 07:00:00"
+WEBTRAK_START_TIME = "2026-12-15 07:00:00"
 DOWNLOAD_WORKERS = 32
 DOWNLOAD_RETRIES = 4
 RETRY_STATUS_CODES = {429, 500, 502, 503, 504}

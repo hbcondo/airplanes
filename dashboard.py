@@ -65,7 +65,7 @@ def find_coverage_problems(times):
         if start - end > one_second:
             gap_start = format_time(end + one_second, "%I:%M:%S %p")
             gap_end = format_time(start, "%I:%M:%S %p")
-            problems.append(f"No data from {gap_start} to {gap_end}; passes then are not counted.")
+            problems.append(f"No data from {gap_start} to {gap_end}; flyovers then are not counted.")
     return problems
 
 
@@ -85,31 +85,32 @@ def render_coverage(windows):
 def render_top_operator(operators):
     known = [row for row in operators if row[0] != UNKNOWN]
     if not known:
-        return Html()
+        return render("summary/top-operator.html", name="Not identified", detail="")
 
     name, passes, share, _ = known[0]
     tied = sum(other_passes == passes for _, other_passes, _, _ in known) - 1
     tie_note = f" (tied with {tied} more)" if tied else ""
     return render("summary/top-operator.html",
-                  name=name, tie_note=tie_note, passes=passes, share=share)
+                  name=name, detail=f"{passes} flyovers, {share}{tie_note}")
 
 
 def render_summary(summary, operators):
-    (label, value), *other_stats = summary
+    # The page calls a pass a flyover. The flight count is only printed, as both would confuse.
+    values = dict(summary)
     return render(
         "summary/section.html",
-        label=label,
-        value=value,
+        flyovers=values["Passes"],
         top_operator=render_top_operator(operators),
-        stats=join_html(
-            render("summary/stat.html", label=stat_label, value=stat_value)
-            for stat_label, stat_value in other_stats
-        ),
+        altitude=render("summary/altitude.html",
+                        lowest=values["Lowest altitude (ft)"],
+                        median=values["Median altitude (ft)"]),
+        closest=render("summary/stat.html", label="Boundary distance (ft)",
+                       value=values["Closest boundary dist. (ft)"], note="closest"),
     )
 
 
 def render_breakdown_row(position, row, largest):
-    value, passes, share, flights = row
+    value, passes, share, _ = row
     if value == UNKNOWN:
         label, state = "Not identified", "is-unknown"
     elif position >= VISIBLE_ROWS:
@@ -118,7 +119,7 @@ def render_breakdown_row(position, row, largest):
         label, state = value, ""
 
     return render("breakdown/row.html", label=label, state=state, passes=passes, share=share,
-                  flights=flights, size=f"{int(passes) / largest:.2%}")
+                  size=f"{int(passes) / largest:.2%}")
 
 
 def render_breakdown(name, rows, view):
@@ -296,7 +297,7 @@ def render_dashboard(target_date, metrics, airline_metrics, windows, max_distanc
 
     return render(
         "page.html",
-        title=f"Aircraft passes, {target_date:%a %b} {target_date.day}, {target_date.year}",
+        title=f"Aircraft flyovers, {target_date:%a %b} {target_date.day}, {target_date.year}",
         styles=join_html(read_template(name) for name in ("dashboard.css", "map/map.css")),
         script=Html(script),
         script_hash=script_hash,

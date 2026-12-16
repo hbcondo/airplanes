@@ -15,6 +15,11 @@ import dashboard
 import distance
 
 
+def summary_for(count):
+    return [["Passes", count], ["Flights", "1"], ["Lowest altitude (ft)", "900"],
+            ["Median altitude (ft)", "1,050"], ["Closest boundary dist. (ft)", "12.5"]]
+
+
 def run_main_for_date(date):
     """Run main() against data/<date> without writing any files.
 
@@ -142,7 +147,7 @@ class DistanceTests(unittest.TestCase):
         operators = [["<script>x</script> & CO", "5", "29.4%", "5"]]
         operators += [[f"OP {number}", "1", "5.9%", "1"] for number in range(11)]
         operators += [["—", "1", "5.9%", "1"]]
-        metrics = {"pass_count": 17, "summary": [["Passes", "17"]],
+        metrics = {"pass_count": 17, "summary": summary_for("17"),
                    "groups": {"Operator": operators}, "hours": [["7 AM", "17"]]}
         page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
         self.assertNotIn("<script>x", page)
@@ -150,14 +155,26 @@ class DistanceTests(unittest.TestCase):
         self.assertEqual(page.count('<tr class="is-collapsed">'), 2)
         self.assertRegex(page, r'<tr class="is-unknown">\s*<th scope="row">\s*Not identified')
 
+    def test_dashboard_counts_only_flyovers(self):
+        metrics = {"pass_count": 4,
+                   "summary": summary_for("4"),
+                   "groups": {"Operator": [["OP", "4", "100.0%", "1"]]}, "hours": [["7 AM", "4"]]}
+        page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
+        self.assertIn('<p class="muted">Flyovers</p>', page)
+        for value in ("Top operator", "Altitude (ft)", "900", "1,050", "12.5"):
+            self.assertIn(value, page)
+        self.assertNotIn("Flights", page)
+        self.assertNotIn("<td>1</td>", page)
+        self.assertNotRegex(page.split("<body>")[1], r"\b[Pp]asses\b")
+
     def test_dashboard_without_passes(self):
         page = dashboard.render_dashboard(date(2026, 12, 14), None, None, [], 1300, 1200)
-        self.assertIn("No passes found.", page)
+        self.assertIn("No flyovers found.", page)
         self.assertNotIn('id="show-other-operators"', page)
 
     def test_dashboard_defaults_to_airlines(self):
         def metrics(operator):
-            return {"pass_count": 1, "summary": [["Passes", "1"]], "hours": [["7 AM", "1"]],
+            return {"pass_count": 1, "summary": summary_for("1"), "hours": [["7 AM", "1"]],
                     "groups": {"Operator": [[operator, "1", "100.0%", "1"]]}}
 
         page = dashboard.render_dashboard(
@@ -175,10 +192,10 @@ class DistanceTests(unittest.TestCase):
             self.assertNotIn(hidden, content)
 
     def test_dashboard_without_airline_passes(self):
-        metrics = {"pass_count": 2, "summary": [["Passes", "2"]], "hours": [["7 AM", "2"]],
+        metrics = {"pass_count": 2, "summary": summary_for("2"), "hours": [["7 AM", "2"]],
                    "groups": {}}
         page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
-        self.assertIn("No airline passes found.", page)
+        self.assertIn("No airline flyovers found.", page)
         self.assertIn("Show other operators (2)", page)
 
     def test_build_airline_metrics(self):
@@ -267,7 +284,7 @@ class DistanceTests(unittest.TestCase):
     def test_passes_for_2026_09_07(self):
         (_, _, *rows), geojson, page = run_main_for_date("2026-09-07")
         airline_count = sum(row[9] == "Airline" for row in rows)
-        self.assertIn(f"Showing airlines only: {airline_count} of {len(rows)} passes", page)
+        self.assertIn(f"Showing airlines only: {airline_count} of {len(rows)} flyovers", page)
 
         self.assertEqual(len(rows), 100)
         points = [f["properties"] for f in geojson["features"] if f["geometry"]["type"] == "Point"]
