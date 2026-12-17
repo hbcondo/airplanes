@@ -138,15 +138,8 @@ footer {
 .secondary-breakdowns {
   display: grid;
   align-items: start;
-  gap: var(--gap);
-}
-
-.primary-breakdowns {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.secondary-breakdowns {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
 }
 
 /*
@@ -360,6 +353,41 @@ footer {
 
 .expand-toggle:checked + .expand-label .when-expanded {
   display: inline;
+}
+
+/* Less important than the value they are under, such as the aircraft types of a size. */
+.nested-values {
+  display: grid;
+  /* As many equal columns as fit. No gaps, where the tooltip would flash to the whole row's. */
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  margin: 8px 0 14px -10px; /* lines up their text with the value */
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.nested-value {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 10px; /* the space between the columns */
+  border-radius: var(--bar-radius);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.nested-value b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.nested-value.is-selected {
+  background: var(--grid);
+  color: var(--ink);
+}
+
+.nested-value:focus-visible {
+  outline: 2px solid var(--series);
+  outline-offset: -2px;
 }
 
 /* Hours */

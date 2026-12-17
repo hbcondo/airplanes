@@ -5,6 +5,7 @@ values go into which template.
 """
 
 from base64 import b64encode
+from collections import Counter
 from datetime import datetime, timedelta
 from functools import cache
 from hashlib import sha256
@@ -15,7 +16,8 @@ from string import Template
 import basemap
 
 TEMPLATE_DIR = Path(__file__).with_name("templates")
-PRIMARY_BREAKDOWNS = ("Operator", "Aircraft")  # shown larger, above the others
+PRIMARY_BREAKDOWNS = ("Operator", "Size")  # shown above the others
+NESTED_BREAKDOWNS = {"Size": "Aircraft"}  # listed small under each value, without a card of its own
 VISIBLE_ROWS = 10
 TICK_STEPS = (1, 2, 5, 10, 20, 50, 100)
 MAX_TICKS = 5
@@ -116,7 +118,32 @@ def render_summary(summary, operators):
     )
 
 
-def render_breakdown_row(name, position, row, largest):
+def render_nested_values(name, value, label, flyovers):
+    """The small list under one value, such as the aircraft types of a size."""
+    if name not in NESTED_BREAKDOWNS:
+        return Html()
+    field = NESTED_BREAKDOWNS[name]
+    counts = Counter(
+        flyover["fields"].get(field) or UNKNOWN
+        for flyover in flyovers
+        if (flyover["fields"].get(name) or UNKNOWN) == value
+    )
+    if set(counts) <= {UNKNOWN}:
+        return Html()  # nothing to add to the value itself
+
+    items = []
+    for nested, count in sorted(counts.items(),
+                                key=lambda item: (item[0] == UNKNOWN, -item[1], item[0])):
+        nested_label = "Unknown" if nested == UNKNOWN else nested
+        items.append(render(
+            "breakdown/nested-value.html",
+            field=field, value=nested, label=nested_label, count=count,
+            summary=f"{name} = {label}, {field} = {nested_label}: {format_flyovers(count)}",
+        ))
+    return render("breakdown/nested.html", items=join_html(items))
+
+
+def render_breakdown_row(name, position, row, largest, flyovers):
     value, passes, share, _ = row
     if value == UNKNOWN:
         label, state = "Not identified", "is-unknown"
@@ -127,10 +154,11 @@ def render_breakdown_row(name, position, row, largest):
 
     return render("breakdown/row.html", label=label, state=state, passes=passes, share=share,
                   value=value, summary=f"{name} = {label}: {format_flyovers(passes)}",
+                  nested=render_nested_values(name, value, label, flyovers),
                   size=f"{int(passes) / largest:.2%}")
 
 
-def render_breakdown(name, rows, view):
+def render_breakdown(name, rows, view, flyovers):
     largest = max(int(passes) for _, passes, _, _ in rows)
     known_count = sum(value != UNKNOWN for value, *_ in rows)
 
@@ -146,7 +174,8 @@ def render_breakdown(name, rows, view):
         name=name,
         toggle=toggle,
         rows=join_html(
-            render_breakdown_row(name, position, row, largest) for position, row in enumerate(rows)
+            render_breakdown_row(name, position, row, largest, flyovers)
+            for position, row in enumerate(rows)
         ),
     )
 
@@ -282,17 +311,18 @@ def render_hours(hours, flyovers, clusters):
 
 def render_report(metrics, view):
     """Everything below the map: the hourly chart and the breakdowns."""
-    groups = metrics["groups"]
+    groups, flyovers = metrics["groups"], metrics["times"]
     primary = [name for name in PRIMARY_BREAKDOWNS if name in groups]
-    secondary = [name for name in groups if name not in PRIMARY_BREAKDOWNS]
+    secondary = [name for name in groups
+                 if name not in PRIMARY_BREAKDOWNS and name not in NESTED_BREAKDOWNS.values()]
     return render(
         "report.html",
-        hours=render_hours(metrics["hours"], metrics["times"], metrics["clusters"]),
+        hours=render_hours(metrics["hours"], flyovers, metrics["clusters"]),
         primary_breakdowns=join_html(
-            render_breakdown(name, groups[name], view) for name in primary
+            render_breakdown(name, groups[name], view, flyovers) for name in primary
         ),
         secondary_breakdowns=join_html(
-            render_breakdown(name, groups[name], view) for name in secondary
+            render_breakdown(name, groups[name], view, flyovers) for name in secondary
         ),
     )
 

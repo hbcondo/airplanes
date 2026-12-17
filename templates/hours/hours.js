@@ -66,6 +66,9 @@
     function place() {
       if (!shown) return;
       let { top, bottom, left, right } = shown.getBoundingClientRect();
+      const row = shown.closest("tr");
+      // Clear of the whole row, so that it covers none of the small values listed in it.
+      if (row) ({ top, bottom } = row.getBoundingClientRect());
       if (chart.contains(shown)) {
         // Clear of the whole chart, so that it covers no bars and stays level while sweeping.
         const plot = chart.getBoundingClientRect();
@@ -114,12 +117,16 @@
 
     function watch(element, filter) {
       filters.set(element, filter);
+      // Only the innermost counts, as small values are inside their row.
+      const isTarget = (event) => event.target.closest("[tabindex]") === element;
       element.addEventListener("pointermove", (event) => {
-        if (hasMoved && event.pointerType !== "touch") show(element, "hover");
+        if (hasMoved && event.pointerType !== "touch" && isTarget(event)) show(element, "hover");
       });
       // A touch that turns into scrolling is canceled, so it never gets here.
       element.addEventListener("pointerup", (event) => {
-        if (event.pointerType === "touch") show(shown === element ? null : element, "tap");
+        if (event.pointerType === "touch" && isTarget(event)) {
+          show(shown === element ? null : element, "tap");
+        }
       });
       // Only for the keyboard: clicks and taps focus an element too.
       element.addEventListener("focus", () => {
@@ -157,7 +164,16 @@
       for (const row of list.rows) {
         const { value, summary } = row.querySelector("[data-value]").dataset;
         row.tabIndex = 0;
-        watch(row, { summary, matches: (item) => item.values.get(field) === value });
+        const matches = (item) => item.values.get(field) === value;
+        watch(row, { summary, matches });
+
+        for (const element of row.querySelectorAll(".nested-value")) {
+          const { field: nestedField, nested, summary: nestedSummary } = element.dataset;
+          watch(element, {
+            summary: nestedSummary,
+            matches: (item) => matches(item) && item.values.get(nestedField) === nested,
+          });
+        }
       }
       watchArea(list);
     }
