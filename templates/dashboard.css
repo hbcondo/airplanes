@@ -2,8 +2,9 @@
  * Dashboard styles, copied into each generated page so it stays a single file.
  * The map's styles are in map/map.css.
  *
- * Sections follow the template folders. The only values set from Python are the
- * --size custom properties, which size and position the bars, columns and ticks.
+ * Sections follow the template folders. The only values set from Python are custom
+ * properties: --size sizes and positions the bars, columns and ticks, and --peak, the
+ * flyovers in the busiest hour, sizes the table under the chart.
  */
 
 /* Theme */
@@ -359,7 +360,7 @@ footer {
 .plot {
   position: relative;
   height: 200px;
-  margin: 28px 0 28px 28px; /* room for the peak label, hour labels and tick labels */
+  margin: 28px 0 28px 28px; /* room for the total labels, hour labels and tick labels */
   border-bottom: 1px solid var(--axis);
 }
 
@@ -384,8 +385,7 @@ footer {
 .columns {
   position: absolute;
   inset: 0;
-  display: flex;
-  gap: 2px;
+  display: flex; /* without gaps, where the table would flash back to all hours */
 }
 
 .column {
@@ -393,10 +393,26 @@ footer {
   flex: 1;
   min-width: 0;
   outline: none;
+  -webkit-tap-highlight-color: transparent; /* the outline shows the tap */
+}
+
+/* The hour labels under the axis are part of their columns, as are the spaces between them. */
+.column::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 24px;
+}
+
+.column:focus-visible {
+  outline: 2px solid var(--series);
+  outline-offset: 2px;
 }
 
 .column-bar,
-.peak-label,
+.total-label,
 .hour-label {
   position: absolute;
   left: 50%;
@@ -405,11 +421,11 @@ footer {
 
 .column-bar {
   bottom: 0;
-  width: 100%;
+  width: calc(100% - 2px);
   max-width: 24px;
   height: var(--size);
   display: flex;
-  flex-direction: column-reverse; /* the tightest cluster sits on the axis */
+  flex-direction: column; /* the earliest is at the top, as in the table */
   overflow: hidden;
   border-radius: var(--bar-radius) var(--bar-radius) 0 0;
   forced-color-adjust: none;
@@ -428,7 +444,7 @@ footer {
 }
 
 .segment + .segment {
-  border-bottom: 2px solid var(--surface);
+  border-top: 2px solid var(--surface);
 }
 
 /*
@@ -450,23 +466,9 @@ footer {
 .cluster-14 { background: #c3000f; color: #fff; }
 .cluster-15 { background: #1eb4ff; color: #000; }
 .cluster-more { background: var(--ink); color: var(--surface); }
-.cluster-none { background: var(--cluster-none); }
+.cluster-none { background: var(--cluster-none); color: #000; }
 
-/* In the tooltip and table, a line joins the times of each cluster. */
-.time-group {
-  position: relative;
-  display: block;
-  margin-top: 6px;
-  padding-left: 14px;
-}
-
-.flyover-time {
-  display: block;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
+/* In the table, a line joins the flyovers of each cluster. */
 .cluster-rule {
   position: absolute;
   top: 2px;
@@ -478,25 +480,26 @@ footer {
   print-color-adjust: exact;
 }
 
-.is-empty .column-bar {
+.is-empty .column-bar,
+.is-empty .total-label {
   display: none;
 }
 
 /* An outline, as brightening would wash out the gray and change what the colors mean. */
-.column:is(:hover, :focus) .column-bar {
+.column.is-selected .column-bar {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-.peak-label {
-  display: none;
+.column.is-selected .hour-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.total-label {
   bottom: calc(var(--size) + 3px);
   font-weight: 600;
   white-space: nowrap;
-}
-
-.is-peak .peak-label {
-  display: inline;
 }
 
 .hour-label {
@@ -507,51 +510,173 @@ footer {
   white-space: nowrap;
 }
 
-.tooltip {
-  position: absolute;
-  z-index: 1;
-  top: calc(100% + 28px); /* under the hour labels, so it covers no bars */
-  left: 0;
-  display: none;
-  padding: 6px 9px;
-  border: 1px solid var(--axis);
-  border-radius: 6px;
-  background: var(--surface);
-  width: max-content;
-  max-width: 300px;
+/* The table under the chart */
+
+/* Empty until an hour is shown. Its height is fixed, so the table doesn't move then. */
+.table-status {
+  height: 28px;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+/*
+ * The height suits the busiest hour, whichever is shown, so nothing below moves as the hours
+ * are hovered. It leaves room for the chart above it on the same screen.
+ */
+.table-scroll {
+  height: clamp(220px, var(--peak) * var(--row-space, 28px) + 56px, min(440px, max(220px, 100vh - 314px)));
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--series);
+  outline-offset: 2px;
+}
+
+/* Fixed column widths, so they don't shift from hour to hour. Operator takes the rest. */
+.flyover-table {
+  min-width: 1000px;
+  border-collapse: separate; /* collapsed borders don't stay with a sticky header */
+  border-spacing: 0;
   font-size: 12px;
-  pointer-events: none;
+  line-height: 16px;
 }
 
-.opens-left .tooltip {
-  right: 0;
-  left: auto;
+.flyover-table tr,
+.flyover-table tbody .rule-cell {
+  background: var(--surface);
 }
 
-.column:is(:hover, :focus) .tooltip {
-  display: block;
+.flyover-table th,
+.flyover-table td {
+  padding: 2px 0 2px 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.tooltip b {
-  display: block;
+.flyover-table thead > tr > * {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  border-bottom: 1px solid var(--grid);
+  background: var(--surface);
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
-.hours-table {
-  max-width: 640px;
+/* The cluster line and time stay put when the table scrolls sideways. */
+.flyover-table .rule-cell,
+.flyover-table .time-cell {
+  position: sticky;
+  z-index: 1;
+  left: 0;
 }
 
-.hours-table th:first-child,
-.hours-table th:nth-child(2) {
+.flyover-table .rule-cell {
+  width: 14px;
+  padding-left: 0;
+}
+
+.flyover-table .time-cell {
+  left: 14px;
+  width: 84px;
+  padding-left: 0;
+  background: inherit;
+  white-space: nowrap;
+}
+
+.flyover-table thead .rule-cell,
+.flyover-table thead .time-cell {
+  z-index: 3;
+  background: var(--surface);
+}
+
+.flyover-table [data-label="Callsign"] {
+  width: 72px;
+}
+
+.flyover-table [data-label="Tail Number"] {
+  width: 78px;
+}
+
+.flyover-table [data-label="Operator Type"] {
+  width: 78px;
+}
+
+.flyover-table [data-label="Size"] {
+  width: 88px; /* fits Light/Medium on one line */
+}
+
+.flyover-table [data-label="Aircraft"] {
+  width: 56px;
+}
+
+.flyover-table [data-label="Flight Status"] {
   width: 70px;
 }
 
-.hours-table th:last-child,
-.hours-table td:last-child {
-  padding-left: 16px;
+.flyover-table [data-label="Departure"] {
+  width: 68px;
+}
+
+.flyover-table [data-label="Destination"] {
+  width: 74px;
+}
+
+.flyover-table [data-label="Altitude (ft)"] {
+  width: 76px;
+}
+
+.flyover-table [data-label="Boundary dist. (ft)"] {
+  width: 114px;
+}
+
+/* The numbers, altitude and boundary distance, are the last two columns. */
+.flyover-table tr > :nth-last-child(-n + 2) {
+  text-align: right;
+}
+
+.flyover-table tbody:not(.hour-heading) tr:first-child td {
+  padding-top: 6px;
+}
+
+.flyover-table .cluster-rule {
+  top: 6px;
+}
+
+.flyover-table .hour-heading th {
+  padding: 12px 0 2px;
+  background: var(--surface);
+  font-weight: 600;
   text-align: left;
 }
 
+.hour-heading span {
+  position: sticky;
+  left: 0;
+}
+
+/* The status above the table already names the hour. */
+.is-filtered .hour-heading {
+  display: none;
+}
+
+.time-note {
+  display: block;
+  color: var(--muted);
+}
+
 /* Smaller screens */
+
+/* Operator is at or near its narrowest, so allow its names two lines. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .table-scroll {
+    --row-space: 40px;
+  }
+}
 
 @media (max-width: 900px) {
   .summary {
@@ -562,6 +687,11 @@ footer {
   .secondary-breakdowns {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* It scrolls sideways here anyway, so give the operator names room to stay on one line. */
+  .flyover-table {
+    min-width: 1202px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -569,8 +699,8 @@ footer {
     padding: 16px 10px;
   }
 
-  .tooltip {
-    max-width: 170px;
+  .total-label {
+    font-size: 11px; /* so that two digits fit over the narrow columns */
   }
 
   .column:nth-child(even) .hour-label {
@@ -587,6 +717,28 @@ footer {
 
   .expand-label {
     display: none;
+  }
+
+  .table-scroll {
+    height: auto;
+    overflow: visible;
+  }
+
+  .flyover-table {
+    min-width: 0 !important;
+    table-layout: auto;
+    font-size: 8px;
+    line-height: 10px;
+  }
+
+  .flyover-table th,
+  .flyover-table td {
+    width: auto !important;
+    padding-left: 3px;
+  }
+
+  .flyover-table thead > tr > * {
+    white-space: normal; /* to fit on the paper */
   }
 
   .rank-bar,

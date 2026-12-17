@@ -8,6 +8,7 @@ import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
+from itertools import groupby
 from math import cos, hypot, radians
 from pathlib import Path
 from statistics import median
@@ -615,13 +616,17 @@ def find_clusters(passes):
 
     A group is a cluster when it took less time than the quiet before it and than the
     quiet after it. That compares it only with its neighbors, so how busy the day is does
-    not matter. Of clusters inside one another the biggest within an hour (one bar of the
-    chart) is kept; without that bound the whole day would be one.
+    not matter. Of clusters inside one another the biggest spanning less than an hour is
+    kept; without that bound the whole day would be one.
+
+    Each bar of the chart is a clock hour, so a cluster that crosses into the next hour is
+    split there. A part with a single aircraft is not a cluster.
 
     The same tail number on another track within PASS_GAP_SECONDS is one aircraft, so it
     cannot form a cluster.
     """
     times = []
+    tracks = []
     last_seen = {}
     for row, _ in sorted(passes, key=lambda match: match[0]["timestamp"]):
         when = datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S")
@@ -633,6 +638,7 @@ def find_clusters(passes):
         if tail:
             last_seen[tail] = (row["track_id"], when)
         times.append(when)
+        tracks.append(row["track_id"])
 
     clusters = []
     first = 0
@@ -642,10 +648,12 @@ def find_clusters(passes):
             span = times[last] - times[first]
             quiet_after = times[last + 1] - times[last] if last + 1 < len(times) else timedelta.max
             if span < timedelta(hours=1) and span < quiet_before and span < quiet_after:
-                group = times[first:last + 1]
-                clusters.append({"start": group[0], "end": group[-1], "size": len(group),
-                                 "times": group,
-                                 "by_hour": Counter(hour_label(when.hour) for when in group)})
+                found = zip(times[first:last + 1], tracks[first:last + 1])
+                for _, part in groupby(found, key=lambda member: member[0].hour):
+                    members = list(part)
+                    if len(members) > 1:
+                        clusters.append({"start": members[0][0], "end": members[-1][0],
+                                         "size": len(members), "members": set(members)})
                 first = last  # clusters cannot overlap, so continue after this one
                 break
         first += 1
@@ -680,7 +688,14 @@ def build_metrics(headers, rows, passes, day_passes=None):
         "summary": summary,
         "groups": groups,
         "clusters": find_clusters(passes),
-        "times": sorted(datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S") for row, _ in passes),
+        "times": sorted(
+            (
+                {"when": datetime.strptime(row["timestamp"], "%Y%m%d%H%M%S"),
+                 "track_id": row["track_id"], "fields": dict(zip(headers, cells))}
+                for cells, (row, _) in zip(rows, passes)
+            ),
+            key=lambda flyover: flyover["when"],
+        ),
         "hours": count_by_hour(
             [row["timestamp"] for row, _ in passes],
             [row["timestamp"] for row, _ in day_passes or passes],

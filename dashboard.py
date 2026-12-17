@@ -1,6 +1,6 @@
 """Build a day's dashboard: a single HTML file with no external assets.
 
-Markup, styles and the map's script live in templates/. This module only decides which
+Markup, styles and scripts live in templates/. This module only decides which
 values go into which template.
 """
 
@@ -23,6 +23,10 @@ UNKNOWN = "—"
 LARGEST_COLORED_CLUSTER = 15  # each size up to this has its own color in dashboard.css
 MAP_FIELDS = ("Time", "Callsign", "Operator", "Operator Type", "Aircraft", "Tail Number",
               "Altitude (ft)", "Boundary dist. (ft)", "Departure", "Destination", "Flight Status")
+TABLE_FIELDS = ("Callsign", "Tail Number", "Operator", "Operator Type", "Aircraft", "Size",
+                "Flight Status", "Departure", "Destination", "Altitude (ft)",
+                "Boundary dist. (ft)")
+TABLE_HEADINGS = {"Operator Type": "Type", "Flight Status": "Status"}  # shorter, to fit on one line
 
 
 class Html(str):
@@ -158,82 +162,122 @@ def cluster_kind(size):
     return f"cluster-{size}" if size <= LARGEST_COLORED_CLUSTER else "cluster-more"
 
 
-def render_times(times, clusters):
-    """An hour of times as a vertical list, with a line beside each cluster.
-
-    Returns the list and the same in words, for screen readers.
-    """
+def group_flyovers(flyovers, clusters):
+    """An hour of flyovers as (cluster, [(flyover, note)]) in time order."""
     groups = []
-    for when in times:
+    for flyover in flyovers:
+        when = flyover["when"]
         cluster = next((item for item in clusters if item["start"] <= when <= item["end"]), None)
+        note = ""
+        if cluster and (when, flyover["track_id"]) not in cluster["members"]:
+            note = " (same plane)"  # the second track of a plane that is already in the cluster
         if cluster and groups and groups[-1][0] is cluster:
-            groups[-1][1].append(when)
+            groups[-1][1].append((flyover, note))
         else:
-            groups.append((cluster, [when]))
+            groups.append((cluster, [(flyover, note)]))
+    return groups
 
-    lists, words = [], []
+
+def group_kind(cluster):
+    return cluster_kind(cluster["size"]) if cluster else "no-cluster"
+
+
+def describe_times(groups):
+    """An hour's times and clusters in words, for screen readers."""
+    words = []
     for cluster, group in groups:
-        members = list(cluster["times"]) if cluster else []
-        items, spoken = [], []
-        for when in group:
-            note = ""
-            if when in members:
-                members.remove(when)
-            elif cluster:  # the second track of a plane that is already in the cluster
-                note = " (same plane)"
-            text = format_time(when, "%I:%M:%S %p")
-            items.append(render("hours/time.html", time=text, note=note))
-            spoken.append(text + note)
-        kind = cluster_kind(cluster["size"]) if cluster else "no-cluster"
-        lists.append(render("hours/times.html", kind=kind, times=join_html(items)))
+        spoken = [format_time(flyover["when"], "%I:%M:%S %p") + note for flyover, note in group]
         words.append(("cluster " if cluster else "") + ", ".join(spoken))
-    return join_html(lists), "".join(f"; {part}" for part in words)
+    return "".join(f"; {part}" for part in words)
 
 
-def render_hour(hour, passes, times, clusters, peak, top, opens_left):
-    """The stacked column and the table row of one hour: a segment for each cluster, colored by its size."""
+def stack_segments(groups):
+    """A bar's (count, kind) segments from top to bottom, in time order like the table.
+
+    Neighboring flyovers outside clusters share a segment. A cluster's "same plane" flyovers
+    are not part of its size, so they are counted as outside it, just after it.
+    """
     segments = []
-    for cluster in clusters:
-        if count := cluster["by_hour"].get(hour):
-            segments.append((count, cluster_kind(cluster["size"]), cluster["size"]))
-    if alone := passes - sum(count for count, _, _ in segments):
-        segments.append((alone, "cluster-none", ""))
-    time_list, description = render_times(times, clusters)
-    state = "is-empty" if passes == 0 else "is-peak" if passes == peak else ""
-    if opens_left:
-        state += " opens-left"
+    alone = 0
+    for cluster, group in groups:
+        if cluster:
+            if alone:
+                segments.append((alone, "cluster-none"))
+            segments.append((cluster["size"], cluster_kind(cluster["size"])))
+            alone = len(group) - cluster["size"]
+        else:
+            alone += len(group)
+    if alone:
+        segments.append((alone, "cluster-none"))
+    return segments
+
+
+def render_flyover_group(hour, cluster, group):
+    """Table rows of one group, with a line spanning them if it is a cluster."""
+    rows = []
+    for position, (flyover, note) in enumerate(group):
+        rule = Html()
+        if position == 0:
+            rule = render("hours/flyover-rule.html", kind=group_kind(cluster), count=len(group))
+        rows.append(render(
+            "hours/flyover.html",
+            rule=rule,
+            time=format_time(flyover["when"], "%I:%M:%S %p"),
+            note=note,
+            fields=join_html(
+                render("hours/flyover-field.html",
+                       value=flyover["fields"].get(label) or UNKNOWN)
+                for label in TABLE_FIELDS
+            ),
+        ))
+    return render("hours/flyover-group.html", hour=hour, rows=join_html(rows))
+
+
+def render_hour(hour, passes, flyovers, clusters, top):
+    """The column and the table rows of one hour. The column's segments are colored by cluster size."""
+    groups = group_flyovers(flyovers, clusters)
+    state = "is-empty" if passes == 0 else ""
     column = render(
         "hours/column.html", hour=hour, passes=passes, state=state,
         flyovers=format_flyovers(passes),
         short_hour=hour.replace(" AM", "a").replace(" PM", "p"),
         size=f"{passes / top:.2%}",
-        description=description,
+        description=describe_times(groups),
         segments=join_html(
-            render("hours/segment.html", kind=kind, value=value, size=f"{count / passes:.2%}")
-            for count, kind, value in segments
+            render("hours/segment.html", kind=kind, value=count, size=f"{count / passes:.2%}")
+            for count, kind in stack_segments(groups)
         ),
-        times=time_list,
     )
-    return column, render("hours/row.html", hour=hour, passes=passes, times=time_list)
+    heading = render("hours/hour-heading.html", hour=hour, flyovers=format_flyovers(passes),
+                     span=len(TABLE_FIELDS) + 2)  # and the cluster line and the time
+    return column, join_html(
+        [heading, *(render_flyover_group(hour, cluster, group) for cluster, group in groups)]
+    )
 
 
-def render_hours(hours, times, clusters):
+def render_hours(hours, flyovers, clusters):
     peak = max(int(passes) for _, passes in hours)
     step, top = axis_scale(peak)
     columns, rows = zip(*(
-        # Tooltips open toward the middle of the chart, so they stay on screen.
         render_hour(hour, int(passes),
-                    [when for when in times if format_time(when, "%I %p") == hour],
-                    clusters, peak, top, opens_left=index >= len(hours) / 2)
-        for index, (hour, passes) in enumerate(hours)
+                    [item for item in flyovers if format_time(item["when"], "%I %p") == hour],
+                    clusters, top)
+        for hour, passes in hours
     ))
     return render(
         "hours/card.html",
+        peak=peak,
+        total=f"{sum(int(passes) for _, passes in hours):,}",
         ticks=join_html(
             render("hours/tick.html", value=tick, size=f"{tick / top:.2%}")
             for tick in range(step, top + 1, step)
         ),
         columns=join_html(columns),
+        headings=join_html(
+            render("hours/flyover-heading.html", label=label,
+                   heading=TABLE_HEADINGS.get(label, label))
+            for label in TABLE_FIELDS
+        ),
         rows=join_html(rows),
     )
 
@@ -353,7 +397,9 @@ def render_dashboard(target_date, metrics, airline_metrics, windows, max_distanc
     metrics is None when the day had no passes, airline_metrics when it had no airline passes.
     """
     map_card = render_map(day_map, max_distance, max_altitude)
-    script = read_template("map/map.js") if map_card else ""
+    script_names = [name for name, needed in (("hours/hours.js", metrics), ("map/map.js", map_card))
+                    if needed]
+    script = "\n".join(read_template(name) for name in script_names)
     # The page's security policy allows this exact script and no other.
     script_hash = b64encode(sha256(script.encode()).digest()).decode()
     if metrics:

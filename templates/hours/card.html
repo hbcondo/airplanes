@@ -1,24 +1,22 @@
-<section class="card">
-  <h2>Flyovers by Hour</h2>
+<section class="card hours-card">
+  <h2>Flyovers by Hour - ${total} total</h2>
   <div class="plot">
     ${ticks}
     <div class="columns">
       ${columns}
     </div>
   </div>
-  <details>
-    <summary>View as table</summary>
-    <table class="hours-table">
+  <p class="table-status" aria-live="polite"></p>
+  <div class="table-scroll" style="--peak: ${peak}" tabindex="0" role="region" aria-label="Flyovers table">
+    <table class="flyover-table">
       <thead>
         <tr>
-          <th scope="col">Hour</th>
-          <th scope="col">Flyovers</th>
-          <th scope="col">Times</th>
+          <td class="rule-cell"></td>
+          <th class="time-cell" scope="col">Time</th>
+          ${headings}
         </tr>
       </thead>
-      <tbody>
-        ${rows}
-      </tbody>
+      ${rows}
     </table>
-  </details>
+  </div>
 </section>

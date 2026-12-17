@@ -158,8 +158,9 @@ class DistanceTests(unittest.TestCase):
         self.assertEqual(sizes(0, 100, 4000, 4100, 4200, 4300), [2, 4])
         self.assertEqual(sizes(*range(0, 9000, 1000)), [])  # evenly spread, none stands out
         self.assertEqual(sizes(0, 1, 2, tail="N1"), [])  # one aircraft on several tracks
+        self.assertEqual(sizes(3550, 3650), [])  # one on each side of 9 PM
         crossing = distance.find_clusters(passes_at(3500, 3550, 3650))
-        self.assertEqual(crossing[0]["by_hour"], {"8 PM": 2, "9 PM": 1})
+        self.assertEqual([(item["end"].hour, item["size"]) for item in crossing], [(20, 2)])
 
     def test_each_cluster_size_has_its_own_color(self):
         css = dashboard.read_template("dashboard.css")
