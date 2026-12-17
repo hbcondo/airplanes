@@ -55,27 +55,17 @@
       <li><span class="key key-airline"></span>Airline flyover</li>
       <li class="legend-other"><span class="key key-other"></span>Other operator flyover</li>
     </ul>
-    <div class="map-picker" hidden>
-      <label for="map-pass">Select a dot or a flyover</label>
-      <select id="map-pass" autocomplete="off">
-        <option value="">None selected</option>
-        ${options}
-      </select>
-    </div>
-    ${details}
-    <details>
-      <summary>Boundary coordinates</summary>
-      <table class="coordinates">
-        <thead>
-          <tr>
-            <th scope="col">Latitude</th>
-            <th scope="col">Longitude</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${coordinates}
-        </tbody>
-      </table>
-    </details>
+    <table class="coordinates">
+      <caption>Boundary coordinates</caption>
+      <thead>
+        <tr>
+          <th scope="col">Latitude</th>
+          <th scope="col">Longitude</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${coordinates}
+      </tbody>
+    </table>
   </div>
 </section>

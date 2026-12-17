@@ -2,9 +2,8 @@
  * Dashboard styles, copied into each generated page so it stays a single file.
  * The map's styles are in map/map.css.
  *
- * Sections follow the template folders. The only values set from Python are custom
- * properties: --size sizes and positions the bars, columns and ticks, and --peak, the
- * flyovers in the busiest hour, sizes the table under the chart.
+ * Sections follow the template folders. The only values set from Python are the
+ * --size custom properties, which size and position the bars, columns and ticks.
  */
 
 /* Theme */
@@ -101,11 +100,6 @@ tbody th {
 
 tbody tr:hover {
   background: var(--page);
-}
-
-summary {
-  color: var(--muted);
-  cursor: pointer;
 }
 
 /* Page */
@@ -294,6 +288,19 @@ footer {
 
 .number-column {
   width: 60px; /* fits 100.0% with space before it */
+}
+
+.breakdown-card tbody tr {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.breakdown-card tbody tr.is-selected {
+  background: var(--grid);
+}
+
+.breakdown-card tbody tr:focus-visible {
+  outline: 2px solid var(--series);
+  outline-offset: -2px;
 }
 
 .rank-bar {
@@ -510,30 +517,58 @@ footer {
   white-space: nowrap;
 }
 
-/* The table under the chart */
+/* Tooltip */
 
-/* Empty until an hour is shown. Its height is fixed, so the table doesn't move then. */
+.flyover-tooltip {
+  position: fixed; /* hours.js places it */
+  z-index: 10;
+  top: 0;
+  left: 0;
+  display: none;
+  flex-direction: column;
+  width: min(1160px, 100% - 16px);
+  padding: 4px 9px 8px;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  pointer-events: none; /* so that it never takes the hover from what it is for */
+}
+
+.flyover-tooltip.is-open {
+  display: flex;
+}
+
+/* A finger can scroll it. */
+.flyover-tooltip.is-touch {
+  pointer-events: auto;
+}
+
+.flyover-tooltip.has-no-rows {
+  width: max-content;
+}
+
+.has-no-rows .table-scroll {
+  display: none;
+}
+
 .table-status {
-  height: 28px;
+  flex: none;
   overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
   line-height: 28px;
   white-space: nowrap;
 }
 
-/*
- * The height suits the busiest hour, whichever is shown, so nothing below moves as the hours
- * are hovered. It leaves room for the chart above it on the same screen.
- */
-.table-scroll {
-  height: clamp(220px, var(--peak) * var(--row-space, 28px) + 56px, min(440px, max(220px, 100vh - 314px)));
-  overflow: auto;
-  scrollbar-gutter: stable;
+.table-status:empty {
+  display: none;
 }
 
-.table-scroll:focus-visible {
-  outline: 2px solid var(--series);
-  outline-offset: 2px;
+.table-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 /* Fixed column widths, so they don't shift from hour to hour. Operator takes the rest. */
@@ -639,7 +674,9 @@ footer {
   text-align: right;
 }
 
-.flyover-table tbody:not(.hour-heading) tr:first-child td {
+/* The first row showing in each group is the one with the cluster line's cell. */
+.flyover-table tbody .rule-cell,
+.flyover-table tbody .rule-cell ~ td {
   padding-top: 6px;
 }
 
@@ -659,11 +696,6 @@ footer {
   left: 0;
 }
 
-/* The status above the table already names the hour. */
-.is-filtered .hour-heading {
-  display: none;
-}
-
 .time-note {
   display: block;
   color: var(--muted);
@@ -671,10 +703,54 @@ footer {
 
 /* Smaller screens */
 
-/* Operator is at or near its narrowest, so allow its names two lines. */
-@media (min-width: 901px) and (max-width: 1100px) {
-  .table-scroll {
-    --row-space: 40px;
+/* A tooltip can't be scrolled sideways, so here each flyover is a block of labeled values. */
+@media screen and (max-width: 1060px) {
+  .flyover-table,
+  .flyover-table tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .flyover-table thead {
+    display: none;
+  }
+
+  .flyover-table tbody {
+    position: relative; /* for the cluster line */
+    padding-left: 12px;
+  }
+
+  .flyover-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 2px 8px;
+    padding: 6px 0;
+  }
+
+  .flyover-table tbody td {
+    position: static;
+    width: auto !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+
+  .flyover-table tbody .rule-cell {
+    display: contents;
+  }
+
+  .flyover-table .time-cell {
+    font-weight: 600;
+  }
+
+  .flyover-table [data-label="Operator"] {
+    grid-column: span 2;
+  }
+
+  .flyover-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
   }
 }
 
@@ -686,11 +762,6 @@ footer {
   .primary-breakdowns,
   .secondary-breakdowns {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* It scrolls sideways here anyway, so give the operator names room to stay on one line. */
-  .flyover-table {
-    min-width: 1202px;
   }
 }
 
@@ -708,6 +779,19 @@ footer {
   }
 }
 
+/* Without JavaScript there is no tooltip, so the table is part of the page. */
+@media (scripting: none) {
+  .flyover-tooltip {
+    position: static;
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+}
+
 /* Print */
 
 @media print {
@@ -719,8 +803,18 @@ footer {
     display: none;
   }
 
+  .flyover-tooltip {
+    position: static;
+    display: block;
+    width: auto;
+    max-height: none !important;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    visibility: visible !important;
+  }
+
   .table-scroll {
-    height: auto;
     overflow: visible;
   }
 

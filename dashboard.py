@@ -21,8 +21,6 @@ TICK_STEPS = (1, 2, 5, 10, 20, 50, 100)
 MAX_TICKS = 5
 UNKNOWN = "—"
 LARGEST_COLORED_CLUSTER = 15  # each size up to this has its own color in dashboard.css
-MAP_FIELDS = ("Time", "Callsign", "Operator", "Operator Type", "Aircraft", "Tail Number",
-              "Altitude (ft)", "Boundary dist. (ft)", "Departure", "Destination", "Flight Status")
 TABLE_FIELDS = ("Callsign", "Tail Number", "Operator", "Operator Type", "Aircraft", "Size",
                 "Flight Status", "Departure", "Destination", "Altitude (ft)",
                 "Boundary dist. (ft)")
@@ -118,7 +116,7 @@ def render_summary(summary, operators):
     )
 
 
-def render_breakdown_row(position, row, largest):
+def render_breakdown_row(name, position, row, largest):
     value, passes, share, _ = row
     if value == UNKNOWN:
         label, state = "Not identified", "is-unknown"
@@ -128,6 +126,7 @@ def render_breakdown_row(position, row, largest):
         label, state = value, ""
 
     return render("breakdown/row.html", label=label, state=state, passes=passes, share=share,
+                  value=value, summary=f"{name} = {label}: {format_flyovers(passes)}",
                   size=f"{int(passes) / largest:.2%}")
 
 
@@ -147,7 +146,7 @@ def render_breakdown(name, rows, view):
         name=name,
         toggle=toggle,
         rows=join_html(
-            render_breakdown_row(position, row, largest) for position, row in enumerate(rows)
+            render_breakdown_row(name, position, row, largest) for position, row in enumerate(rows)
         ),
     )
 
@@ -222,10 +221,11 @@ def render_flyover_group(hour, cluster, group):
         rows.append(render(
             "hours/flyover.html",
             rule=rule,
+            number=flyover["fields"].get("#", ""),
             time=format_time(flyover["when"], "%I:%M:%S %p"),
             note=note,
             fields=join_html(
-                render("hours/flyover-field.html",
+                render("hours/flyover-field.html", label=label,
                        value=flyover["fields"].get(label) or UNKNOWN)
                 for label in TABLE_FIELDS
             ),
@@ -266,8 +266,6 @@ def render_hours(hours, flyovers, clusters):
     ))
     return render(
         "hours/card.html",
-        peak=peak,
-        total=f"{sum(int(passes) for _, passes in hours):,}",
         ticks=join_html(
             render("hours/tick.html", value=tick, size=f"{tick / top:.2%}")
             for tick in range(step, top + 1, step)
@@ -300,26 +298,13 @@ def render_report(metrics, view):
 
 
 def render_map_point(point, frame):
-    """The dot, picker option and details panel of one pass."""
+    """The dot of one pass."""
     fields = point["fields"]
-    number = fields["#"]
     kind = "is-airline" if fields["Operator Type"] == "Airline" else "is-other"
     name = fields["Callsign"] or fields["Tail Number"] or "No callsign"
-    title = f"{fields['Time']}, {name}"
     x, y = frame.position(point["lon"], point["lat"])
-
-    dot = render("map/point.html", number=number, kind=kind, title=title,
-                 x=f"{x:.1f}", y=f"{y:.1f}")
-    option = render("map/option.html", number=number, kind=kind, title=title)
-    details = render(
-        "map/pass-details.html",
-        number=number,
-        fields=join_html(
-            render("map/pass-field.html", label=label, value=fields[label] or UNKNOWN)
-            for label in MAP_FIELDS
-        ),
-    )
-    return dot, option, details
+    return render("map/point.html", number=fields["#"], kind=kind,
+                  title=f"{fields['Time']}, {name}", x=f"{x:.1f}", y=f"{y:.1f}")
 
 
 def render_map(day_map, max_distance, max_altitude):
@@ -327,8 +312,6 @@ def render_map(day_map, max_distance, max_altitude):
         return Html()
 
     frame, boundary, tiles = day_map["frame"], day_map["boundary"], day_map["tiles"]
-    rendered = [render_map_point(point, frame) for point in day_map["points"]]
-    dots, options, details = zip(*rendered) if rendered else ((), (), ())
     corners = boundary[:-1] if boundary[0] == boundary[-1] else boundary
 
     return render(
@@ -351,9 +334,7 @@ def render_map(day_map, max_distance, max_altitude):
         attribution=basemap.ATTRIBUTION,
         max_distance=f"{max_distance:,}",
         max_altitude=f"{max_altitude:,}",
-        points=join_html(dots),
-        options=join_html(options),
-        details=join_html(details),
+        points=join_html(render_map_point(point, frame) for point in day_map["points"]),
         coordinates=join_html(
             render("map/coordinate.html", latitude=f"{lat:.7f}", longitude=f"{lon:.7f}")
             for lon, lat in corners

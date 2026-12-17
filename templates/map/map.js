@@ -1,4 +1,4 @@
-// Pan, zoom and select for the map. Without JavaScript the map still shows, with hover titles.
+// Pan and zoom the map. A hovered or tapped dot gets a ring and opens the tooltip in hours.js. Without JavaScript the map still shows, with hover titles.
 (() => {
   "use strict";
 
@@ -8,7 +8,8 @@
   const MAX_ZOOM = 8;
   const DOT_RADIUS = 5; // screen pixels, at any zoom
   const SELECTION_RADIUS = 10;
-  const TAP_RADIUS = 16;
+  const TAP_RADIUS = 16; // for fingers
+  const HOVER_RADIUS = 8; // for the mouse, a little beyond the dot
   const DRAG_THRESHOLD = 4;
 
   const width = Number(svg.dataset.width);
@@ -16,7 +17,6 @@
   const card = svg.closest(".map-card");
   const points = [...svg.querySelectorAll(".map-point")];
   const selection = svg.querySelector(".map-selection");
-  const picker = card.querySelector("#map-pass");
   const controls = card.querySelector(".map-controls");
   const viewToggle = document.querySelector(".view-toggle");
   const pointers = new Map();
@@ -27,6 +27,9 @@
   let unit = 1; // map pixels per screen pixel
   let moved = false;
   let start = null;
+  let tapped = ""; // the dot tapped on a touch screen
+  let hovered = ""; // the dot under the mouse
+  let mouse = ""; // where the mouse last was
 
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -55,6 +58,7 @@
 
   // Zoom, keeping the map position under the given screen position in place.
   function zoomBy(factor, clientX, clientY) {
+    dismiss(); // the dots move
     box = svg.getBoundingClientRect();
     const dx = (clientX ?? box.left + box.width / 2) - box.left - box.width / 2;
     const dy = (clientY ?? box.top + box.height / 2) - box.top - box.height / 2;
@@ -66,6 +70,7 @@
   }
 
   function panBy(dx, dy) {
+    dismiss();
     center = { x: center.x - dx * unit, y: center.y - dy * unit };
     draw();
   }
@@ -74,11 +79,8 @@
     return point.classList.contains("is-airline") || Boolean(viewToggle?.checked);
   }
 
-  function select(number) {
-    picker.value = number;
-    for (const details of card.querySelectorAll("[data-details]")) {
-      details.hidden = details.dataset.details !== number;
-    }
+  function drawRing() {
+    const number = hovered || tapped;
     const point = points.find((item) => item.dataset.pass === number);
     selection.setAttribute("visibility", point ? "visible" : "hidden");
     if (point) {
@@ -87,12 +89,36 @@
     }
   }
 
-  function selectNearest(clientX, clientY) {
+  // hours.js shows this flyover in the tooltip, or closes it for "".
+  function filterTable(number) {
+    document.dispatchEvent(new CustomEvent("map-filter", { detail: number }));
+  }
+
+  function hover(number) {
+    if (number === hovered) return;
+    hovered = number;
+    drawRing();
+    filterTable(number);
+  }
+
+  function setTapped(number) {
+    tapped = number;
+    drawRing();
+  }
+
+  function dismiss() {
+    hover("");
+    if (!tapped) return;
+    setTapped("");
+    filterTable("");
+  }
+
+  function findNearest(clientX, clientY, radius) {
     box = svg.getBoundingClientRect();
     const x = center.x + (clientX - box.left - box.width / 2) * unit;
     const y = center.y + (clientY - box.top - box.height / 2) * unit;
     let nearest = "";
-    let best = TAP_RADIUS * unit;
+    let best = radius * unit;
     for (const point of points.filter(isShown)) {
       const distance = Math.hypot(point.cx.baseVal.value - x, point.cy.baseVal.value - y);
       if (distance <= best) {
@@ -100,17 +126,13 @@
         nearest = point.dataset.pass;
       }
     }
-    select(nearest);
+    return nearest;
   }
 
   function applyFilter() {
-    for (const option of picker.querySelectorAll("option[data-kind]")) {
-      const shown = option.dataset.kind === "is-airline" || Boolean(viewToggle?.checked);
-      option.hidden = !shown;
-      option.disabled = !shown; // Safari ignores hidden on options
-    }
-    const selected = points.find((point) => point.dataset.pass === picker.value);
-    if (selected && !isShown(selected)) select("");
+    hover("");
+    const point = points.find((item) => item.dataset.pass === tapped);
+    if (point && !isShown(point)) setTapped("");
   }
 
   svg.addEventListener("pointerdown", (event) => {
@@ -123,7 +145,14 @@
 
   svg.addEventListener("pointermove", (event) => {
     const last = pointers.get(event.pointerId);
-    if (!last) return;
+    if (!last) {
+      if (event.pointerType === "touch") return;
+      // Safari also sends this when the page scrolls under a still mouse.
+      const at = `${event.clientX},${event.clientY}`;
+      if (at !== mouse) hover(findNearest(event.clientX, event.clientY, HOVER_RADIUS));
+      mouse = at;
+      return;
+    }
     const next = { x: event.clientX, y: event.clientY };
 
     if (pointers.size === 2) {
@@ -142,10 +171,25 @@
   function release(event) {
     if (!pointers.delete(event.pointerId)) return;
     svg.classList.remove("is-dragging");
-    if (event.type === "pointerup" && !moved) selectNearest(event.clientX, event.clientY);
+    if (event.type !== "pointerup" || moved || event.pointerType !== "touch") return;
+    // With no hover on touch screens, a tap filters the table, and a second tap undoes it.
+    const nearest = findNearest(event.clientX, event.clientY, TAP_RADIUS);
+    setTapped(nearest === tapped ? "" : nearest);
+    filterTable(tapped);
   }
   svg.addEventListener("pointerup", release);
   svg.addEventListener("pointercancel", release);
+  svg.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") hover("");
+  });
+  // The ring goes when hours.js closes the tooltip: on a tap outside it and the map.
+  document.addEventListener("pointerup", (event) => {
+    if (event.pointerType !== "touch") return;
+    if (event.target.closest(".map-stage, .flyover-tooltip")) return;
+    setTapped("");
+  });
+  // Scrolling the page moves the dot from under the mouse.
+  window.addEventListener("scroll", () => hover(""), { passive: true });
 
   svg.addEventListener("dblclick", (event) => zoomBy(2, event.clientX, event.clientY));
 
@@ -173,13 +217,15 @@
     if (action === "reset") zoomBy(1 / zoom);
   });
 
-  picker.addEventListener("change", () => select(picker.value));
   viewToggle?.addEventListener("change", applyFilter);
   new ResizeObserver(draw).observe(svg);
 
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") dismiss();
+  });
+  // The tooltip replaces the browser's own, which hours.js has read by now.
+  for (const point of points) point.querySelector("title")?.remove();
   controls.hidden = false;
-  card.querySelector(".map-picker").hidden = points.length === 0;
   draw();
-  select("");
   applyFilter();
 })();

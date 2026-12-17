@@ -281,8 +281,8 @@ class DistanceTests(unittest.TestCase):
         frame = basemap.MapFrame.around(
             distance.BOUNDARY, distance.MAX_DISTANCE_FEET, distance.EARTH_RADIUS_FEET
         )
-        fields = dict.fromkeys(dashboard.MAP_FIELDS, "")
-        fields.update({"#": "1", "Operator Type": "Private", "Callsign": "<img src=x>"})
+        fields = {"#": "1", "Time": "", "Tail Number": "", "Operator Type": "Private",
+                  "Callsign": "<img src=x>"}
         day_map = {"frame": frame, "boundary": distance.BOUNDARY, "tiles": [],
                    "points": [{"lon": -118.095, "lat": 33.78, "fields": fields}]}
         page = dashboard.render_dashboard(date(2026, 12, 14), None, None, [], 1300, 1200, day_map)
