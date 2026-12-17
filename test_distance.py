@@ -17,7 +17,8 @@ import distance
 
 def summary_for(count):
     return [["Passes", count], ["Flights", "1"], ["Lowest altitude (ft)", "900"],
-            ["Median altitude (ft)", "1,050"], ["Closest boundary dist. (ft)", "12.5"]]
+            ["Median altitude (ft)", "1,050"], ["Closest boundary dist. (ft)", "12.5"],
+            ["Median boundary dist. (ft)", "640.5"]]
 
 
 def passes_at(*seconds, tail=""):
@@ -203,7 +204,7 @@ class DistanceTests(unittest.TestCase):
                    "groups": {"Operator": [["OP", "4", "100.0%", "1"]]}, "hours": [["7 AM", "4"]]}
         page = dashboard.render_dashboard(date(2026, 12, 14), metrics, None, [], 1300, 1200)
         self.assertIn('<p class="muted">Flyovers</p>', page)
-        for value in ("Top operator", "Altitude (ft)", "900", "1,050", "12.5"):
+        for value in ("Top operator", "Altitude (ft)", "900", "1,050", "12.5", "640.5"):
             self.assertIn(value, page)
         self.assertNotIn("Flights", page)
         self.assertNotIn("<td>1</td>", page)

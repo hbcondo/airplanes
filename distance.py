@@ -670,13 +670,15 @@ def build_metrics(headers, rows, passes, day_passes=None):
         return None
     track_ids = [row["track_id"] for row, _ in passes]
     altitudes = [row["altitude"] for row, _ in passes]
+    distances = [distance for _, distance in passes]
 
     summary = [
         ["Passes", f"{len(passes):,}"],
         ["Flights", f"{len(set(track_ids)):,}"],
         ["Lowest altitude (ft)", f"{min(altitudes):,.0f}"],
         ["Median altitude (ft)", f"{median(altitudes):,.0f}"],
-        ["Closest boundary dist. (ft)", f"{min(distance for _, distance in passes):,.1f}"],
+        ["Closest boundary dist. (ft)", f"{min(distances):,.1f}"],
+        ["Median boundary dist. (ft)", f"{median(distances):,.1f}"],
     ]
     groups = {}
     for name in METRIC_COLUMNS:

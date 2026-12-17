@@ -1,6 +1,7 @@
-// The tooltip is the table of flyovers, filtered to the hovered hour, breakdown value or map dot,
-// and placed beside it. An hour or a value can also be focused. On touch screens a tap shows it,
-// until another tap outside it. Without JavaScript, and in print, the table is part of the page.
+// The tooltip is the table of flyovers, filtered to the hovered stat, hour, breakdown value or
+// map dot, and placed beside it. All but the dots can also be focused. On touch screens a tap
+// shows it, until another tap outside it. Without JavaScript, and in print, the table is part of
+// the page.
 (() => {
   "use strict";
 
@@ -66,6 +67,9 @@
     function place() {
       if (!shown) return;
       let { top, bottom, left, right } = shown.getBoundingClientRect();
+      const section = shown.closest(".summary");
+      // Clear of all the stats, so that it stays level while sweeping across them.
+      if (section) ({ top, bottom } = section.getBoundingClientRect());
       const row = shown.closest("tr");
       // Clear of the whole row, so that it covers none of the small values listed in it.
       if (row) ({ top, bottom } = row.getBoundingClientRect());
@@ -157,6 +161,14 @@
       watch(column, { summary, matches: (item) => item.hour === hour });
     }
     watchArea(chart);
+
+    // A view's stats are above the map, apart from the rest of it.
+    const viewClass = view.classList.contains("airline-view") ? "airline-view" : "all-view";
+    for (const stat of document.querySelectorAll(`.${viewClass} .summary [data-numbers]`)) {
+      const counted = new Set(stat.dataset.numbers.split(" "));
+      watch(stat, { summary: stat.dataset.summary, matches: (item) => counted.has(item.number) });
+      watchArea(stat);
+    }
 
     for (const breakdown of view.querySelectorAll(".breakdown-card")) {
       const { field } = breakdown.dataset;

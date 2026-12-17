@@ -19,6 +19,7 @@
   --axis: #c2c2c2;
   --series: #257de0;
   --unknown: #999;
+  --highlight: rgb(0 0 0 / 6%); /* see-through, for over cards and grid lines */
   --warning: #fbb315;
   --cluster-none: #d9b38c; /* a soft color, as gray looks disabled */
 
@@ -37,6 +38,7 @@
     --axis: #474747;
     --series: #338ced;
     --unknown: #777;
+    --highlight: rgb(255 255 255 / 8%);
   }
 }
 
@@ -98,8 +100,31 @@ tbody th {
   overflow-wrap: anywhere;
 }
 
-tbody tr:hover {
-  background: var(--page);
+/*
+ * Everything with a tooltip has a pointer cursor and, while that is open, the same rounded gray
+ * background. It is an image, so that a card keeps its own color under it. Only keyboard focus
+ * has an outline, as the gray alone is too faint to find by.
+ */
+
+.summary [data-numbers],
+.breakdown-card tbody tr,
+.column {
+  cursor: pointer;
+}
+
+.summary [data-numbers].is-selected,
+.breakdown-card tbody tr.is-selected > *,
+.nested-value.is-selected,
+.column.is-selected::before {
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+}
+
+.summary [data-numbers]:focus-visible,
+.breakdown-card tbody tr:focus-visible,
+.nested-value:focus-visible,
+.column:focus-visible {
+  outline: 2px solid var(--series);
+  outline-offset: -2px;
 }
 
 /* Page */
@@ -277,7 +302,44 @@ footer {
   display: block;
 }
 
+/* A stat with its tooltip open. */
+.summary [data-numbers] {
+  border-radius: var(--radius);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Room around each value for its background, without moving it. */
+.stat-values > [data-numbers] {
+  margin: -2px -8px;
+  padding: 2px 8px;
+}
+
 /* Breakdown */
+
+/*
+ * Rows have room around their content for the rounded background. The table is that much wider,
+ * so the content still lines up with the card's heading. Collapsed borders can't be rounded.
+ */
+.breakdown-card table {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.breakdown-card col:last-child {
+  width: 68px; /* a number column and the room at its right */
+}
+
+.breakdown-card tr > :first-child {
+  padding-left: 8px;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.breakdown-card tr > :last-child {
+  padding-right: 8px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
 
 .number-column {
   width: 60px; /* fits 100.0% with space before it */
@@ -285,15 +347,6 @@ footer {
 
 .breakdown-card tbody tr {
   -webkit-tap-highlight-color: transparent;
-}
-
-.breakdown-card tbody tr.is-selected {
-  background: var(--grid);
-}
-
-.breakdown-card tbody tr:focus-visible {
-  outline: 2px solid var(--series);
-  outline-offset: -2px;
 }
 
 .rank-bar {
@@ -380,16 +433,6 @@ footer {
   font-weight: 600;
 }
 
-.nested-value.is-selected {
-  background: var(--grid);
-  color: var(--ink);
-}
-
-.nested-value:focus-visible {
-  outline: 2px solid var(--series);
-  outline-offset: -2px;
-}
-
 /* Hours */
 
 .plot {
@@ -428,22 +471,18 @@ footer {
   flex: 1;
   min-width: 0;
   outline: none;
-  -webkit-tap-highlight-color: transparent; /* the outline shows the tap */
+  -webkit-tap-highlight-color: transparent; /* the background shows the tap */
 }
 
-/* The hour labels under the axis are part of their columns, as are the spaces between them. */
-.column::after {
+/*
+ * All of a column, from the total above it to the hour under the axis, is hovered and highlighted
+ * as one. It is ::before so that it is painted under them.
+ */
+.column::before {
   content: "";
   position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: 24px;
-}
-
-.column:focus-visible {
-  outline: 2px solid var(--series);
-  outline-offset: 2px;
+  inset: -26px 0;
+  border-radius: var(--radius);
 }
 
 .column-bar,
@@ -518,12 +557,6 @@ footer {
 .is-empty .column-bar,
 .is-empty .total-label {
   display: none;
-}
-
-/* An outline, as brightening would wash out the gray and change what the colors mean. */
-.column.is-selected .column-bar {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 
 .column.is-selected .hour-label {

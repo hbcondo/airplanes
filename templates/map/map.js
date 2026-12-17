@@ -97,6 +97,7 @@
   function hover(number) {
     if (number === hovered) return;
     hovered = number;
+    svg.classList.toggle("is-over-dot", number !== ""); // the cursor, for dots within reach
     drawRing();
     filterTable(number);
   }

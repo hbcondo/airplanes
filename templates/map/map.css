@@ -50,6 +50,11 @@
   touch-action: none;
 }
 
+/* After is-zoomed, so that a dot shows a pointer when zoomed in too. */
+.map.is-over-dot {
+  cursor: pointer;
+}
+
 .map.is-dragging {
   cursor: grabbing;
 }

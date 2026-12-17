@@ -91,30 +91,78 @@ def render_coverage(windows):
     return join_html(parts)
 
 
-def render_top_operator(operators):
+def render_stat_target(title, flyovers):
+    """The attributes that give a stat a tooltip of the flyovers behind its number."""
+    return render(
+        "summary/target.html",
+        numbers=" ".join(flyover["fields"].get("#", "") for flyover in flyovers),
+        summary=f"{title}: {format_flyovers(len(flyovers))}",
+    )
+
+
+def with_values(flyovers, field, values):
+    return [flyover for flyover in flyovers
+            if (flyover["fields"].get(field) or UNKNOWN) in values]
+
+
+def render_top_operator(operators, flyovers):
     known = [row for row in operators if row[0] != UNKNOWN]
-    if not known:
-        return render("summary/top-operator.html", name="Not identified", detail="")
+    if known:
+        name, passes, share, _ = known[0]
+        value = name
+        tied = sum(other_passes == passes for _, other_passes, _, _ in known) - 1
+        tie_note = f" (tied with {tied} more)" if tied else ""
+        detail = f"{format_flyovers(passes)}, {share}{tie_note}"
+    else:
+        name, value, detail = "Not identified", UNKNOWN, ""
 
-    name, passes, share, _ = known[0]
-    tied = sum(other_passes == passes for _, other_passes, _, _ in known) - 1
-    tie_note = f" (tied with {tied} more)" if tied else ""
-    return render("summary/top-operator.html",
-                  name=name, detail=f"{format_flyovers(passes)}, {share}{tie_note}")
+    target = render_stat_target(f"Top operator = {name}",
+                                with_values(flyovers, "Operator", {value}))
+    return render("summary/top-operator.html", name=name, detail=detail, target=target)
 
 
-def render_summary(summary, operators):
+def render_measure(label, name, field, low, low_note, middle, flyovers):
+    """The card of a measure's low and median, such as the lowest and median altitude.
+
+    The median of an even count is between two flyovers, so its tooltip has both. Like the
+    low, it also has any others with the same value.
+    """
+    ordered = sorted((flyover["fields"].get(field, "") for flyover in flyovers),
+                     key=lambda text: float(text.replace(",", "") or 0))
+    middle_two = [ordered[(len(ordered) - 1) // 2], ordered[len(ordered) // 2]] if ordered else []
+    title = f"Median {name} = {middle} ft"
+    if len(set(middle_two)) > 1:
+        title += f", between {middle_two[0]} and {middle_two[1]}"
+
+    return render(
+        "summary/measure.html",
+        label=label,
+        low=low,
+        low_note=low_note,
+        low_target=render_stat_target(f"{low_note.capitalize()} {name} = {low} ft",
+                                      with_values(flyovers, field, {low})),
+        median=middle,
+        median_target=render_stat_target(title, with_values(flyovers, field, set(middle_two))),
+    )
+
+
+def render_summary(summary, operators, flyovers):
     # The page calls a pass a flyover. The flight count is only printed, as both would confuse.
     values = dict(summary)
     return render(
         "summary/section.html",
         flyovers=values["Passes"],
-        top_operator=render_top_operator(operators),
-        altitude=render("summary/altitude.html",
-                        lowest=values["Lowest altitude (ft)"],
-                        median=values["Median altitude (ft)"]),
-        closest=render("summary/stat.html", label="Boundary distance (ft)",
-                       value=values["Closest boundary dist. (ft)"], note="closest"),
+        flyovers_target=render_stat_target("Total", flyovers),
+        top_operator=render_top_operator(operators, flyovers),
+        altitude=render_measure(
+            "Altitude (ft)", "altitude", "Altitude (ft)",
+            values["Lowest altitude (ft)"], "lowest", values["Median altitude (ft)"], flyovers,
+        ),
+        boundary_distance=render_measure(
+            "Boundary distance (ft)", "boundary distance", "Boundary dist. (ft)",
+            values["Closest boundary dist. (ft)"], "closest", values["Median boundary dist. (ft)"],
+            flyovers,
+        ),
     )
 
 
@@ -381,7 +429,8 @@ def render_views(metrics, airline_metrics, map_card):
     if airline_metrics:
         airline_count = airline_metrics["pass_count"]
         airline_summary = render_summary(
-            airline_metrics["summary"], airline_metrics["groups"].get("Operator", [])
+            airline_metrics["summary"], airline_metrics["groups"].get("Operator", []),
+            airline_metrics["times"],
         )
         airline_report = render_report(airline_metrics, "airline")
     else:
@@ -396,7 +445,8 @@ def render_views(metrics, airline_metrics, map_card):
         map=map_card,
         airline_summary=airline_summary,
         airline_report=airline_report,
-        all_summary=render_summary(metrics["summary"], metrics["groups"].get("Operator", [])),
+        all_summary=render_summary(metrics["summary"], metrics["groups"].get("Operator", []),
+                                   metrics["times"]),
         all_report=render_report(metrics, "all"),
     )
 
